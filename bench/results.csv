@@ -1,0 +1,12 @@
+run,mode,world,building,ticks,minutes,wait_samples,wait_ticks,wait_pct,our_requests,note
+1,off,bench-off-3,Residence L1 (medieval spruce),70540,58.8,2412,48240,68.4,0,
+1,on,bench-on-4,Residence L1 (medieval spruce),48940,40.8,1287,25740,52.6,8,
+2,on,bench-on-5,Residence L1 (medieval spruce),41940,35.0,743,14860,35.4,7,
+3,on,bench-on-6,Residence L1 (medieval spruce),57760,48.1,1556,31120,53.9,7,
+2,off,bench-off-5,Residence L1 (medieval spruce),62380,52.0,1719,34380,55.1,0,
+x,off,bench-off-6,Residence L1 (medieval spruce),,,,,,0,сорван: заболел курьер
+3,off,bench-off-7,Residence L1 (medieval spruce),51380,42.8,1506,30120,58.6,0,
+4,off,bench-off-8,Residence L1 (medieval spruce),56380,47.0,1690,33800,59.9,0,
+5,off,bench-off-9,Residence L1 (medieval spruce),54800,45.7,1522,30440,55.5,0,
+4,on,bench-on-8,Residence L1 (medieval spruce),46960,39.1,1121,22420,47.7,6,
+5,on,bench-on-9,Residence L1 (medieval spruce),49940,41.6,1329,26580,53.2,7,

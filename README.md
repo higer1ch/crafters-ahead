@@ -1,0 +1,72 @@
+# Crafters Ahead
+
+An addon for [MineColonies](https://github.com/ldtteam/minecolonies) (NeoForge, Minecraft 1.21.1).
+
+In MineColonies a builder asks crafters for materials only when he reaches the step that needs them, and then waits. **Crafters Ahead** looks at what each builder's current job will need and, while crafters have nothing else to do, orders those items in advance.
+
+![With mod vs without mod](bench/chart_en_v2.png)
+
+## Test results
+
+Same colony template, same building (Residence level 1, Medieval Spruce style), 5 runs with the mod and 5 without, in-game minutes:
+
+| | Without mod | With mod | Change |
+|---|---|---|---|
+| Time to build the house | 49.3 (43–59) | 40.9 (35–48) | **−17%** |
+| Builder waiting for materials | 29.5 | 20.1 | **−32%** |
+
+That's a small test on one building. Raw data: [`bench/results.csv`](bench/results.csv), chart script: [`bench/make_chart_v2.py`](bench/make_chart_v2.py).
+
+## How it works
+
+- Every 30 seconds the mod checks builders with a work order.
+- If a crafter in the colony can make an item the builder still needs, the mod creates a normal MineColonies request for it, by default at most 1 active request per builder.
+- It skips items already requested or already lying at the builder's hut.
+- It won't use the last 64 of ingredients nobody in the colony can craft (diamonds, shroomlight, ...) and never touches blacklisted items.
+- Requests that hang for more than 20 minutes (e.g. the crafter lacks ingredients) are cancelled.
+- Mines are off by default, so they don't take crafters away from builders.
+
+All numbers above are configurable.
+
+## Installation
+
+1. Install NeoForge for Minecraft 1.21.1.
+2. Install **MineColonies** (required; tested with 1.1.1349 for 1.21.1).
+3. Put the Crafters Ahead jar into the `mods` folder, **on both the server and the client**.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/craftersahead help` | List of commands |
+| `/craftersahead show` | What builders need and who can craft it |
+| `/craftersahead why` | Why the mod is or isn't ordering each item right now |
+| `/craftersahead auto [on/off]` | Show status / turn automation on or off (op) |
+| `/craftersahead config` | Show settings; change them with `config <setting> <value>` (op) |
+| `/craftersahead blacklist [add/remove <item>]` | Items the mod never orders or uses (op to change) |
+
+In single player the world owner can change settings even with cheats off.
+
+## Config
+
+`config/craftersahead-server.toml`, created on first world load. Can also be edited in-game through the NeoForge mod config screen or with `/craftersahead config`.
+
+## Building from source
+
+Requires JDK 21.
+
+```
+./gradlew build
+```
+
+The jar appears in `build/libs/`. `./gradlew runClient` starts a development client.
+
+## About AI use
+
+**This project contains AI-generated content.** Most of the source code was written with the help of an AI assistant (Claude), under my direction: I came up with the idea, tested it in-game, ran the benchmarks and decided what goes in. The test numbers come from real in-game runs.
+
+## License
+
+GPL-3.0. Crafters Ahead is an unofficial addon and is not affiliated with the MineColonies team.
+
+Files from the NeoForge MDK template are under MIT, see [`TEMPLATE_LICENSE.txt`](TEMPLATE_LICENSE.txt).

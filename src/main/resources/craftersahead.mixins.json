@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.craftersahead.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "ItemStackRequestMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
