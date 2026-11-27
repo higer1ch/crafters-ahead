@@ -99,19 +99,6 @@ public final class AheadRequester
         return CREATED.size();
     }
 
-    /** Номера всех наших заказов — для метки в журнале (OurTokensPayload). */
-    static List<UUID> trackedIds()
-    {
-        final List<UUID> ids = new ArrayList<>();
-        for (final IToken<?> token : CREATED.keySet())
-        {
-            if (token.getIdentifier() instanceof UUID id)
-            {
-                ids.add(id);
-            }
-        }
-        return ids;
-    }
 
     /** Все наши заказы — в NBT для файла мира. */
     static ListTag saveAll(final HolderLookup.Provider provider)
@@ -282,6 +269,48 @@ public final class AheadRequester
             }
         }
         return total;
+    }
+
+    /** Одна строка для /craftersahead list: наш активный заказ. crafter == null — ещё никто не взял. */
+    public record OurEntry(BlockPos builder, ItemStack stack, int count, long ageTicks, IBuilding crafter) {}
+
+    /** /craftersahead list: наши незавершённые заказы в этой колонии. Ничего не меняет. */
+    public static List<OurEntry> listOurs(final IColony colony)
+    {
+        final List<OurEntry> out = new ArrayList<>();
+        final long now = colony.getWorld().getGameTime();
+        for (final Map.Entry<BuilderKey, List<IToken<?>>> e : OUR_REQUESTS.entrySet())
+        {
+            if (e.getKey().colonyId() != colony.getID())
+            {
+                continue;
+            }
+            cleanup(colony, e.getValue());
+            for (final IToken<?> token : e.getValue())
+            {
+                final Requested info = CREATED.get(token);
+                if (info == null)
+                {
+                    continue;
+                }
+                IBuilding crafter = null;
+                try
+                {
+                    final var resolver = colony.getRequestManager().getResolverForRequest(token);
+                    if (resolver != null && resolver.getLocation() != null)
+                    {
+                        crafter = colony.getServerBuildingManager().getBuilding(resolver.getLocation().getInDimensionLocation());
+                    }
+                }
+                catch (final Exception ignored)
+                {
+                    // запрос ещё не назначен — покажем без ремесленника
+                }
+                out.add(new OurEntry(e.getKey().pos(), info.stack(), info.stack().getCount(), now - info.gameTime(), crafter));
+            }
+        }
+        out.sort(Comparator.comparingLong(OurEntry::ageTicks).reversed());
+        return out;
     }
 
     // ---------------------------------------------------------------- общая логика

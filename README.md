@@ -41,6 +41,7 @@ All numbers above are configurable.
 | `/craftersahead help` | List of commands |
 | `/craftersahead show` | What builders need and who can craft it |
 | `/craftersahead why` | Why the mod is or isn't ordering each item right now |
+| `/craftersahead list` | The mod's pending requests in this colony: item, builder, crafter, time left |
 | `/craftersahead auto [on/off]` | Show status / turn automation on or off (op) |
 | `/craftersahead config` | Show settings; change them with `config <setting> <value>` (op) |
 | `/craftersahead blacklist [add/remove <item>]` | Items the mod never orders or uses (op to change) |

@@ -97,8 +97,9 @@ public class ShowCommand
                             .then(Commands.argument("item", StringArgumentType.greedyString())
                                     .suggests((c, b) -> SharedSuggestionProvider.suggest(Config.blacklist().stream().map(String::valueOf), b))
                                     .executes(c -> blacklistChange(c, StringArgumentType.getString(c, "item"), false)))))
-            .then(Commands.literal("bench").executes(ShowCommand::bench)
-                    .then(Commands.literal("reset").requires(ShowCommand::isOp).executes(c -> {
+            .then(Commands.literal("list").executes(ShowCommand::list))
+            .then(Commands.literal("bench").requires(ShowCommand::isCreativeOrConsole).executes(ShowCommand::bench)
+                    .then(Commands.literal("reset").executes(c -> {
                         BenchTracker.reset();
                         c.getSource().sendSystemMessage(t("bench.reset"));
                         return 1;
@@ -161,6 +162,7 @@ public class ShowCommand
         s.sendSystemMessage(t("help.title"));
         s.sendSystemMessage(t("help.show"));
         s.sendSystemMessage(t("help.why"));
+        s.sendSystemMessage(t("help.list"));
         s.sendSystemMessage(t("help.auto"));
         s.sendSystemMessage(t("help.config"));
         s.sendSystemMessage(t("help.blacklist"));
@@ -230,6 +232,41 @@ public class ShowCommand
         }
         final ServerPlayer player = source.getPlayer();
         return player != null && source.getServer().isSingleplayerOwner(player.getGameProfile());
+    }
+
+    /** bench — инструмент замеров: только игроку в творческом режиме и консоли сервера. */
+    private static boolean isCreativeOrConsole(final CommandSourceStack source)
+    {
+        final ServerPlayer player = source.getPlayer();
+        return player == null || player.isCreative();
+    }
+
+    /** /craftersahead list — активные заказы мода в колонии, где стоит игрок (замена метки «»» в окнах MineColonies). */
+    private static int list(final CommandContext<CommandSourceStack> ctx)
+    {
+        final CommandSourceStack source = ctx.getSource();
+        final IColony colony = IColonyManager.getInstance().getColonyByPosFromWorld(source.getLevel(), BlockPos.containing(source.getPosition()));
+        if (colony == null)
+        {
+            source.sendFailure(t("not_in_colony"));
+            return 0;
+        }
+        final List<AheadRequester.OurEntry> entries = AheadRequester.listOurs(colony);
+        if (entries.isEmpty())
+        {
+            source.sendSystemMessage(t("list.none"));
+            return 0;
+        }
+        source.sendSystemMessage(t("list.title", entries.size()));
+        final long timeout = Config.requestTimeoutTicks();
+        for (final AheadRequester.OurEntry e : entries)
+        {
+            final Object crafter = e.crafter() == null ? "" : t("list.crafter", Component.translatable(e.crafter().getBuildingDisplayName()));
+            final Object left = timeout <= 0 ? "" : t("list.timeout", Math.max(0, (timeout - e.ageTicks()) / 1200));
+            source.sendSystemMessage(t("list.entry", e.count(), e.stack().getHoverName(), e.builder().toShortString(),
+              e.ageTicks() / 1200, crafter, left));
+        }
+        return entries.size();
     }
 
     /** /craftersahead config — показать все настройки. */

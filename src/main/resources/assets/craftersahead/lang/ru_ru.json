@@ -65,7 +65,7 @@
   "craftersahead.cmd.help.request": "  §erequest§r — создать один запрос вручную",
   "craftersahead.cmd.help.request_item": "  §erequest <предмет> [кол-во]§r — тестовый запрос на любой предмет от ближайшего строителя",
   "craftersahead.cmd.help.debug": "  §edebug on/off§r — подробный лог для отладки",
-  "craftersahead.cmd.help.bench": "  §ebench [reset]§r — замеры: время стройки и простои строителя",
+  "craftersahead.cmd.help.bench": "  §ebench [reset]§r — замеры: время стройки и простои строителя (только в творческом режиме)",
   "craftersahead.cmd.blacklist.title": "§a== Не заказываются и не тратятся (%s):",
   "craftersahead.cmd.blacklist.empty": "  §7(пусто)",
   "craftersahead.cmd.blacklist.already": "Уже в списке: %s",
@@ -118,5 +118,11 @@
   "craftersahead.why.would_order_limit": " §6(но мешает лимит)",
   "craftersahead.why.crafter_no_worker": "%s — нет работника",
   "craftersahead.why.crafter_state": "%s — готово к крафту: %s, ждут ингредиенты: %s%s",
-  "craftersahead.why.task": "%s (ждёт %s)"
+  "craftersahead.why.task": "%s (ждёт %s)",
+  "craftersahead.cmd.help.list": "  §elist§r — активные заказы мода в этой колонии",
+  "craftersahead.cmd.list.none": "§7Сейчас у мода нет активных заказов в этой колонии.",
+  "craftersahead.cmd.list.title": "§a== Crafters Ahead: активные заказы (%s)",
+  "craftersahead.cmd.list.entry": "  %s × %s §7для строителя %s, %s мин назад%s%s",
+  "craftersahead.cmd.list.crafter": ", ремесленник: %s",
+  "craftersahead.cmd.list.timeout": ", отмена через %s мин"
 }

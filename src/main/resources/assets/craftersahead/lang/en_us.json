@@ -65,7 +65,7 @@
   "craftersahead.cmd.help.request": "  §erequest§r — create one request manually",
   "craftersahead.cmd.help.request_item": "  §erequest <item> [count]§r — test request for any item from the nearest builder",
   "craftersahead.cmd.help.debug": "  §edebug on/off§r — detailed debug log",
-  "craftersahead.cmd.help.bench": "  §ebench [reset]§r — measurements: build time and builder idle time",
+  "craftersahead.cmd.help.bench": "  §ebench [reset]§r — measurements: build time and builder idle time (creative only)",
   "craftersahead.cmd.blacklist.title": "§a== Never ordered or used (%s):",
   "craftersahead.cmd.blacklist.empty": "  §7(empty)",
   "craftersahead.cmd.blacklist.already": "Already in the list: %s",
@@ -118,5 +118,11 @@
   "craftersahead.why.would_order_limit": " §6(but the limit blocks it)",
   "craftersahead.why.crafter_no_worker": "%s — no worker",
   "craftersahead.why.crafter_state": "%s — ready to craft: %s, waiting for ingredients: %s%s",
-  "craftersahead.why.task": "%s (waiting for %s)"
+  "craftersahead.why.task": "%s (waiting for %s)",
+  "craftersahead.cmd.help.list": "  §elist§r — the mod's pending requests in this colony",
+  "craftersahead.cmd.list.none": "§7The mod has no pending requests in this colony right now.",
+  "craftersahead.cmd.list.title": "§a== Crafters Ahead: pending requests (%s)",
+  "craftersahead.cmd.list.entry": "  %s × %s §7for builder %s, %s min ago%s%s",
+  "craftersahead.cmd.list.crafter": ", crafter: %s",
+  "craftersahead.cmd.list.timeout": ", cancels in %s min"
 }

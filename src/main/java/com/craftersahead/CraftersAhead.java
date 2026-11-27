@@ -10,8 +10,6 @@ import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import org.slf4j.Logger;
 
@@ -46,14 +44,5 @@ public class CraftersAhead
         // Наши заказы хранятся в сохранении мира: подгрузить при запуске мира, забыть при выходе
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> OurRequestsData.onServerStarted(event.getServer()));
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> OurRequestsData.onServerStopped());
-
-        // Метка «[заранее]» в журнале: сервер сообщает игрокам, какие заказы наши
-        modEventBus.addListener(OurTokensPayload::register);
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
-            if (event.getEntity() instanceof ServerPlayer player)
-            {
-                OurTokensPayload.sendTo(player);
-            }
-        });
     }
 }

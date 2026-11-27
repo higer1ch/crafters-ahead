@@ -29,7 +29,6 @@ public class OurRequestsData extends SavedData
         server = srv;
         AheadRequester.clearTracking();
         get(); // при первом обращении NeoForge читает файл и вызывает load()
-        OurTokensPayload.broadcast();
         CraftersAhead.LOGGER.info("Crafters Ahead: loaded {} tracked requests from save", AheadRequester.trackedCount());
     }
 
@@ -38,7 +37,6 @@ public class OurRequestsData extends SavedData
     {
         server = null;
         AheadRequester.clearTracking();
-        OurTokensPayload.clear();
     }
 
     public static boolean hasServer()
@@ -46,7 +44,7 @@ public class OurRequestsData extends SavedData
         return server != null;
     }
 
-    /** Список наших заказов изменился — сохранить вместе с миром и обновить метки в журнале у игроков. */
+    /** Список наших заказов изменился — сохранить вместе с миром. */
     public static void markDirty()
     {
         final OurRequestsData data = get();
@@ -54,7 +52,6 @@ public class OurRequestsData extends SavedData
         {
             data.setDirty();
         }
-        OurTokensPayload.broadcast();
     }
 
     private static OurRequestsData get()
