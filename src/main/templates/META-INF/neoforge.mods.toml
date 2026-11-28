@@ -65,7 +65,8 @@ Idle MineColonies crafters pre-craft materials for your builders' current constr
     # Optional field describing why the dependency is required or why it is incompatible
     # reason="..."
     # The version range of the dependency
-    versionRange="[21.1.0,)" #mandatory
+    # Lowest NeoForge build this mod was tested with
+    versionRange="[21.1.265,)" #mandatory
     # An ordering relationship for the dependency.
     # BEFORE - This mod is loaded BEFORE the dependency
     # AFTER - This mod is loaded AFTER the dependency
@@ -88,9 +89,12 @@ Idle MineColonies crafters pre-craft materials for your builders' current constr
 #[features.${mod_id}]
 #openGLVersion="[3.2,)"
 
+# Lower bound = the MineColonies version this mod was tested with, written exactly as MineColonies
+# reports itself. No upper bound, but the mod uses some MineColonies internals (builder resources,
+# crafter jobs), so a big MineColonies update may break it - see README.
 [[dependencies.${mod_id}]]
     modId="minecolonies"
     type="required"
-    versionRange="[1.1.1000,)"
+    versionRange="[1.1.1349-1.21.1-snapshot,)"
     ordering="AFTER"
     side="BOTH"
