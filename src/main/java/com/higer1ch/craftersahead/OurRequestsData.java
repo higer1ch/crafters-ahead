@@ -1,4 +1,4 @@
-package com.craftersahead;
+package com.higer1ch.craftersahead;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;

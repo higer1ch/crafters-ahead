@@ -1,4 +1,4 @@
-package com.craftersahead;
+package com.higer1ch.craftersahead;
 
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.ComponentUtils;

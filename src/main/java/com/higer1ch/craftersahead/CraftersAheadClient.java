@@ -1,4 +1,4 @@
-package com.craftersahead;
+package com.higer1ch.craftersahead;
 
 import net.neoforged.fml.ModContainer;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;

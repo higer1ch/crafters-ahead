@@ -1,4 +1,4 @@
-package com.craftersahead;
+package com.higer1ch.craftersahead;
 
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;

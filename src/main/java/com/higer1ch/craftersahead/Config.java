@@ -1,4 +1,4 @@
-package com.craftersahead;
+package com.higer1ch.craftersahead;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;

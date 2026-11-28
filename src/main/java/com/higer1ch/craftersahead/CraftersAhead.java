@@ -1,4 +1,4 @@
-package com.craftersahead;
+package com.higer1ch.craftersahead;
 
 import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.IEventBus;
