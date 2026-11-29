@@ -36,6 +36,20 @@ public final class WhyPayloads
         }
     }
 
+    /** Клиент → сервер: кнопка «Вкл./Выкл.» автоматики в окне. Сервер сам проверяет, что игрок — оператор. */
+    public record SetAuto(boolean enabled) implements CustomPacketPayload
+    {
+        public static final Type<SetAuto> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(CraftersAhead.MOD_ID, "set_auto"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, SetAuto> CODEC =
+            ByteBufCodecs.BOOL.map(SetAuto::new, SetAuto::enabled).cast();
+
+        @Override
+        public Type<SetAuto> type()
+        {
+            return TYPE;
+        }
+    }
+
     /** Вид строки в окне. */
     public enum Kind
     {
@@ -73,13 +87,19 @@ public final class WhyPayloads
         }
     }
 
-    /** Сервер → клиент: включена ли автоматика и строки для окна. */
-    public record Data(boolean autoEnabled, List<Row> rows) implements CustomPacketPayload
+    /**
+     * Сервер → клиент: включена ли автоматика и строки для двух вкладок окна.
+     * rows — вкладка «Стройки» (как /craftersahead why), orders — вкладка «Заказано» (как /craftersahead list).
+     * В orders количество активных заказов — число строк ITEM. canEdit — игрок оператор (видит кнопки настроек).
+     */
+    public record Data(boolean autoEnabled, boolean canEdit, List<Row> rows, List<Row> orders) implements CustomPacketPayload
     {
         public static final Type<Data> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(CraftersAhead.MOD_ID, "why_data"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Data> CODEC = StreamCodec.composite(
             ByteBufCodecs.BOOL, Data::autoEnabled,
+            ByteBufCodecs.BOOL, Data::canEdit,
             Row.CODEC.apply(ByteBufCodecs.list()), Data::rows,
+            Row.CODEC.apply(ByteBufCodecs.list()), Data::orders,
             Data::new);
 
         @Override

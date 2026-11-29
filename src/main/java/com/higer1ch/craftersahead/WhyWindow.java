@@ -2,6 +2,7 @@ package com.higer1ch.craftersahead;
 
 import com.ldtteam.blockui.Pane;
 import com.ldtteam.blockui.controls.Button;
+import com.ldtteam.blockui.controls.ButtonImage;
 import com.ldtteam.blockui.controls.ItemIcon;
 import com.ldtteam.blockui.controls.Text;
 import com.ldtteam.blockui.views.BOWindow;
@@ -9,6 +10,7 @@ import com.ldtteam.blockui.views.Box;
 import com.ldtteam.blockui.views.ScrollingList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -24,27 +26,60 @@ public final class WhyWindow extends BOWindow
 {
     private static final ResourceLocation LAYOUT = ResourceLocation.fromNamespaceAndPath(CraftersAhead.MOD_ID, "gui/why.xml");
 
-    /** Какие строители свёрнуты (по тексту заголовка) — помним, пока игра запущена. */
+    /** Какие строители свёрнуты (вкладка + текст заголовка) — помним, пока игра запущена. */
     private static final Set<String> COLLAPSED = new HashSet<>();
 
-    private final List<WhyPayloads.Row> rows;
+    private static final ResourceLocation TAB = ResourceLocation.fromNamespaceAndPath("minecolonies", "textures/gui/builderhut/builder_button_medium.png");
+    /** Неактивная вкладка: светлая и серая кнопки MineColonies пополам (серая целиком слишком тёмная на бумаге). */
+    private static final ResourceLocation TAB_INACTIVE = ResourceLocation.fromNamespaceAndPath(CraftersAhead.MOD_ID, "textures/gui/tab_inactive.png");
+
+    /** Открытая вкладка: false — «Стройки», true — «Заказано». Помним до выхода из игры. */
+    private static boolean ordersTab = false;
+
+    /** Последние данные с сервера (после кнопки автоматики приходят новые — см. {@link #update}). */
+    private WhyPayloads.Data data;
+    /** Строки открытой вкладки. */
+    private List<WhyPayloads.Row> rows;
     /** Строки, которые сейчас видны (без предметов свёрнутых строителей). */
     private final List<WhyPayloads.Row> visible = new ArrayList<>();
     private final ScrollingList list;
+    private final ButtonImage tabBuilds;
+    private final ButtonImage tabOrders;
+    private final Text auto;
+    private final ButtonImage autoToggle;
+    private final Pane autoRibbon;
 
     public WhyWindow(final WhyPayloads.Data data)
     {
         super(LAYOUT);
-        this.rows = data.rows();
-        final Text auto = findPaneOfTypeByID("auto", Text.class);
-        if (auto != null)
+        final Text title = findPaneOfTypeByID("title", Text.class);
+        if (title != null)
         {
-            auto.setText(Component.translatable(
-                data.autoEnabled() ? "craftersahead.gui.why.auto_on" : "craftersahead.gui.why.auto_off"));
+            title.setText(Component.translatable("craftersahead.gui.why.title"));
+        }
+        tabBuilds = findPaneOfTypeByID("tab_builds", ButtonImage.class);
+        tabOrders = findPaneOfTypeByID("tab_orders", ButtonImage.class);
+        if (tabBuilds != null)
+        {
+            tabBuilds.setText(Component.translatable("craftersahead.gui.why.tab_builds"));
+            tabBuilds.setHandler(b -> switchTab(false));
+        }
+        if (tabOrders != null)
+        {
+            tabOrders.setHandler(b -> switchTab(true));
+        }
+        styleTabs();
+        auto = findPaneOfTypeByID("auto", Text.class);
+        autoToggle = findPaneOfTypeByID("auto_toggle", ButtonImage.class);
+        autoRibbon = findPaneByID("auto_ribbon");
+        if (autoToggle != null)
+        {
+            // Как заголовок окна — синим, при наведении темнее; слово «включена/выключена» всё равно зелёное/красное
+            autoToggle.setColors(0xFF1F3F9F, 0xFF0A1A5A, 0xFF7F7F7F);
+            autoToggle.setHandler(b -> PacketDistributor.sendToServer(new WhyPayloads.SetAuto(!this.data.autoEnabled())));
         }
 
         list = findPaneOfTypeByID("rows", ScrollingList.class);
-        rebuildVisible();
         if (list == null)
         {
             throw new IllegalStateException("why.xml has no list with id \"rows\"");
@@ -63,6 +98,75 @@ public final class WhyWindow extends BOWindow
                 fillRow(visible.get(index), rowPane);
             }
         });
+        update(data);
+    }
+
+    /**
+     * Показать новые данные в уже открытом окне — без закрытия и открытия заново (иначе окно мигает).
+     * Вкладка, свёрнутые строители и прокрутка остаются.
+     */
+    void update(final WhyPayloads.Data newData)
+    {
+        this.data = newData;
+        this.rows = ordersTab ? newData.orders() : newData.rows();
+        if (tabOrders != null)
+        {
+            final long orderCount = newData.orders().stream().filter(r -> r.kind() == WhyPayloads.Kind.ITEM).count();
+            tabOrders.setText(Component.translatable("craftersahead.gui.why.tab_orders", orderCount));
+        }
+        // Строка автоматики: обычному игроку — текст, оператору — лента с кнопкой (клик переключает).
+        // «включена» зелёным, «выключена» красным — цвет задан в lang-файле (§2 / §4)
+        final boolean op = newData.canEdit() && autoToggle != null;
+        if (autoRibbon != null)
+        {
+            autoRibbon.setVisible(op);
+        }
+        if (auto != null)
+        {
+            auto.setVisible(!op);
+            auto.setText(Component.translatable(
+                newData.autoEnabled() ? "craftersahead.gui.why.auto_on" : "craftersahead.gui.why.auto_off"));
+        }
+        if (autoToggle != null)
+        {
+            autoToggle.setVisible(op);
+            autoToggle.setText(Component.translatable(
+                newData.autoEnabled() ? "craftersahead.gui.why.auto_on" : "craftersahead.gui.why.auto_off_short"));
+        }
+        rebuildVisible();
+        list.refreshElementPanes();
+    }
+
+    private void switchTab(final boolean orders)
+    {
+        if (ordersTab == orders)
+        {
+            return;
+        }
+        ordersTab = orders;
+        rows = orders ? data.orders() : data.rows();
+        styleTabs();
+        rebuildVisible();
+        list.refreshElementPanes();
+        list.setScrollY(0);
+    }
+
+    /** Открытая вкладка — светлая кнопка с синим текстом, другая — приглушённая с тёмно-серым. */
+    private void styleTabs()
+    {
+        styleTab(tabBuilds, !ordersTab);
+        styleTab(tabOrders, ordersTab);
+    }
+
+    private static void styleTab(final ButtonImage tab, final boolean active)
+    {
+        if (tab == null)
+        {
+            return;
+        }
+        tab.setImage(active ? TAB : TAB_INACTIVE);
+        tab.setImageHighlight(active ? TAB : TAB_INACTIVE);
+        tab.setColors(active ? 0xFF1F3F9F : 0xFF4A4A4A, 0xFF3F7F1F, 0xFF7F7F7F);
     }
 
     /** Пересобрать видимые строки: у свёрнутого строителя оставить только его заголовок. */
@@ -86,7 +190,7 @@ public final class WhyWindow extends BOWindow
 
     private static String key(final WhyPayloads.Row header)
     {
-        return header.text().getString();
+        return (ordersTab ? "orders|" : "builds|") + header.text().getString();
     }
 
     /** Сколько строк (предметов и пояснений) у строителя под этим заголовком. */

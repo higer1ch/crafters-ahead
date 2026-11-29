@@ -13,13 +13,32 @@
     <image source="minecolonies:textures/gui/builderhut/builder_paper_sketch.png" size="100% 100%"/>
 
     <!-- Плашка-лента под заголовком — как под именем строителя в окне его ресурсов -->
-    <image source="minecolonies:textures/gui/builderhut/builder_sketch_left.png" size="6 15" pos="40 8"/>
-    <image source="minecolonies:textures/gui/builderhut/builder_sketch_center.png" size="164 15" pos="46 8"/>
-    <image source="minecolonies:textures/gui/builderhut/builder_sketch_right.png" size="6 15" pos="210 8"/>
-    <text size="100% 11" pos="0 11" color="blue" textalign="MIDDLE" label="$(craftersahead.gui.why.title)"/>
-    <text id="auto" size="100% 11" pos="0 24" color="black" textalign="MIDDLE"/>
+    <image source="minecolonies:textures/gui/builderhut/builder_sketch_left.png" size="6 15" pos="40 6"/>
+    <image source="minecolonies:textures/gui/builderhut/builder_sketch_center.png" size="164 15" pos="46 6"/>
+    <image source="minecolonies:textures/gui/builderhut/builder_sketch_right.png" size="6 15" pos="210 6"/>
+    <!-- Текст заголовка задаёт код (надписи $(...) BlockUI переводит один раз и не меняет при смене языка) -->
+    <text id="title" size="100% 11" pos="0 9" color="blue" textalign="MIDDLE"/>
 
-    <list id="rows" size="226 192" pos="15 40">
+    <!-- Строка автоматики для обычного игрока — просто текст -->
+    <text id="auto" size="100% 11" pos="0 25" color="black" textalign="MIDDLE"/>
+    <!-- Для оператора — такая же лента, как под заголовком, а поверх неё прозрачная кнопка:
+         «Автоматика: включена/выключена», клик переключает (код показывает либо "auto", либо "auto_ribbon") -->
+    <view id="auto_ribbon" size="140 15" pos="58 23">
+        <image source="minecolonies:textures/gui/builderhut/builder_sketch_left.png" size="6 15" pos="0 0"/>
+        <image source="minecolonies:textures/gui/builderhut/builder_sketch_center.png" size="128 15" pos="6 0"/>
+        <image source="minecolonies:textures/gui/builderhut/builder_sketch_right.png" size="6 15" pos="134 0"/>
+        <button id="auto_toggle" size="140 15" pos="0 1" textalign="MIDDLE"
+                source="craftersahead:textures/gui/transparent.png"/>
+    </view>
+
+    <!-- Вкладки: «Стройки» (что нужно строителям и почему) и «Заказано» (активные заказы мода).
+         Картинку и цвет текста (синий — открытая, серый — другая) код меняет сам -->
+    <button id="tab_builds" size="86 17" pos="40 41" textalign="MIDDLE"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+    <button id="tab_orders" size="86 17" pos="130 41" textalign="MIDDLE"
+            source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+
+    <list id="rows" size="226 171" pos="15 61">
         <!-- Рамок у строк нет: строителей отделяют плашки -->
         <box size="100% 30" linewidth="0">
             <!-- Плашка строителя — кнопка во всю ширину (клик сворачивает/разворачивает).

@@ -135,5 +135,11 @@
   "craftersahead.gui.why.builder": "%s → %s",
   "craftersahead.gui.why.need_clipboard": "Нужен планшет MineColonies в инвентаре",
   "craftersahead.gui.why.error": "Не удалось собрать данные для окна — подробности в логе сервера",
-  "craftersahead.gui.why.more": "…и ещё %s строк (список слишком длинный)"
+  "craftersahead.gui.why.more": "…и ещё %s строк (список слишком длинный)",
+  "craftersahead.gui.why.tab_builds": "Стройки",
+  "craftersahead.gui.why.tab_orders": "Заказано (%s)",
+  "craftersahead.gui.orders.entry": "%s§8 · %s мин назад%s",
+  "craftersahead.gui.orders.nobody": "§8ещё никто не взял",
+  "craftersahead.gui.why.auto_off_short": "Автоматика: §4выключена",
+  "craftersahead.gui.why.no_permission": "Менять настройки может только оператор"
 }

@@ -109,6 +109,12 @@ public final class CraftersAheadClient
         // в худшем случае оно просто не откроется, а причина будет в логе
         try
         {
+            // Окно уже открыто (например, нажали кнопку автоматики) — обновляем на месте, чтобы не мигало
+            if (Minecraft.getInstance().screen instanceof BOScreen screen && screen.getWindow() instanceof WhyWindow window)
+            {
+                window.update(data);
+                return;
+            }
             new WhyWindow(data).open();
         }
         catch (final RuntimeException | LinkageError e)

@@ -234,6 +234,12 @@ public class ShowCommand
         return player != null && source.getServer().isSingleplayerOwner(player.getGameProfile());
     }
 
+    /** То же правило для игрока, нажавшего кнопку в окне. */
+    static boolean isOp(final ServerPlayer player)
+    {
+        return player.hasPermissions(2) || player.server.isSingleplayerOwner(player.getGameProfile());
+    }
+
     /** bench — инструмент замеров: только игроку в творческом режиме и консоли сервера. */
     private static boolean isCreativeOrConsole(final CommandSourceStack source)
     {

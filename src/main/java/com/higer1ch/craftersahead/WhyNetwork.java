@@ -16,7 +16,9 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import net.minecraft.core.BlockPos;
 import java.util.UUID;
 import java.util.List;
 
@@ -31,8 +33,10 @@ public final class WhyNetwork
 
     public static void register(final RegisterPayloadHandlersEvent event)
     {
-        final PayloadRegistrar registrar = event.registrar("1");
+        // Версия сети: "2" — в ответе добавилась вкладка «Заказано». Клиент и сервер с разными версиями не соединятся
+        final PayloadRegistrar registrar = event.registrar("2");
         registrar.playToServer(WhyPayloads.Request.TYPE, WhyPayloads.Request.CODEC, WhyNetwork::onRequest);
+        registrar.playToServer(WhyPayloads.SetAuto.TYPE, WhyPayloads.SetAuto.CODEC, WhyNetwork::onSetAuto);
         // Обработчик ответа — на клиенте. Класс окна загружается только когда пакет реально пришёл,
         // а приходит он только клиенту, так что выделенному серверу клиентские классы не нужны.
         registrar.playToClient(WhyPayloads.Data.TYPE, WhyPayloads.Data.CODEC, (data, ctx) -> CraftersAheadClient.openWhy(data));
@@ -73,6 +77,30 @@ public final class WhyNetwork
         }
     }
 
+    /** Кнопка автоматики: только оператору (как /craftersahead auto on|off), в ответ — обновлённое окно. */
+    private static void onSetAuto(final WhyPayloads.SetAuto request, final IPayloadContext ctx)
+    {
+        if (!(ctx.player() instanceof ServerPlayer player))
+        {
+            return;
+        }
+        if (!ShowCommand.isOp(player))
+        {
+            player.displayClientMessage(Component.translatable("craftersahead.gui.why.no_permission"), true);
+            return;
+        }
+        try
+        {
+            AheadRequester.setAutoEnabled(request.enabled());
+            ctx.reply(collect(player));
+        }
+        catch (final RuntimeException e)
+        {
+            CraftersAhead.LOGGER.error("Could not switch automation from the Crafters Ahead window", e);
+            player.displayClientMessage(Component.translatable("craftersahead.gui.why.error"), true);
+        }
+    }
+
     /** Когда игрок последний раз запрашивал окно (игровое время), чтобы не чаще раза в секунду. */
     private static final Map<UUID, Long> LAST_REQUEST = new HashMap<>();
 
@@ -93,7 +121,7 @@ public final class WhyNetwork
         if (colony == null)
         {
             rows.add(WhyPayloads.Row.note(ShowCommand.t("not_in_colony")));
-            return new WhyPayloads.Data(AheadRequester.isAutoEnabled(), rows);
+            return new WhyPayloads.Data(AheadRequester.isAutoEnabled(), ShowCommand.isOp(player), rows, rows);
         }
         // Сначала строители, для которых мод работает, потом выключенные (например, шахты при mines off)
         final List<AbstractBuildingStructureBuilder> builders = new ArrayList<>();
@@ -108,12 +136,7 @@ public final class WhyNetwork
 
         for (final AbstractBuildingStructureBuilder builder : builders)
         {
-            final Component hut = Component.translatable(builder.getBuildingDisplayName());
-            final Component order = builder.getWorkOrder().getDisplayName();
-            // У шахты MineColonies называет заказ путём к схеме (infrastructure/mineshafts/...) — его не показываем
-            rows.add(WhyPayloads.Row.builder(order.getString().contains("/")
-                ? hut
-                : Component.translatable("craftersahead.gui.why.builder", hut, order)));
+            rows.add(WhyPayloads.Row.builder(builderTitle(colony, builder.getPosition())));
             AheadRequester.explain(colony, builder, new AheadRequester.Reporter()
             {
                 @Override
@@ -133,13 +156,68 @@ public final class WhyNetwork
         {
             rows.add(WhyPayloads.Row.note(ShowCommand.t("no_orders")));
         }
-        if (rows.size() > MAX_ROWS)
+        return new WhyPayloads.Data(AheadRequester.isAutoEnabled(), ShowCommand.isOp(player), limit(rows), limit(collectOrders(colony)));
+    }
+
+    /** Вкладка «Заказано»: активные заказы мода (как /craftersahead list), сгруппированные по строителям. */
+    private static List<WhyPayloads.Row> collectOrders(final IColony colony)
+    {
+        final List<WhyPayloads.Row> rows = new ArrayList<>();
+        final List<AheadRequester.OurEntry> entries = AheadRequester.listOurs(colony);
+        if (entries.isEmpty())
         {
-            final int hidden = rows.size() - MAX_ROWS;
-            final List<WhyPayloads.Row> cut = new ArrayList<>(rows.subList(0, MAX_ROWS));
-            cut.add(WhyPayloads.Row.note(Component.translatable("craftersahead.gui.why.more", hidden)));
-            return new WhyPayloads.Data(AheadRequester.isAutoEnabled(), cut);
+            rows.add(WhyPayloads.Row.note(ShowCommand.t("list.none")));
+            return rows;
         }
-        return new WhyPayloads.Data(AheadRequester.isAutoEnabled(), rows);
+        // listOurs отсортирован от старых к новым — строители идут в порядке своего самого старого заказа
+        final Map<BlockPos, List<AheadRequester.OurEntry>> byBuilder = new LinkedHashMap<>();
+        for (final AheadRequester.OurEntry e : entries)
+        {
+            byBuilder.computeIfAbsent(e.builder(), k -> new ArrayList<>()).add(e);
+        }
+        final long timeout = Config.requestTimeoutTicks();
+        for (final Map.Entry<BlockPos, List<AheadRequester.OurEntry>> group : byBuilder.entrySet())
+        {
+            rows.add(WhyPayloads.Row.builder(builderTitle(colony, group.getKey())));
+            for (final AheadRequester.OurEntry e : group.getValue())
+            {
+                final Component crafter = e.crafter() == null
+                    ? Component.translatable("craftersahead.gui.orders.nobody")
+                    : Component.literal("§6").append(Component.translatable(e.crafter().getBuildingDisplayName()));
+                final Object left = timeout <= 0 ? "" : ShowCommand.t("list.timeout", Math.max(0, (timeout - e.ageTicks()) / 1200));
+                rows.add(WhyPayloads.Row.item(e.stack(), e.count(),
+                    Component.translatable("craftersahead.gui.orders.entry", crafter, e.ageTicks() / 1200, left)));
+            }
+        }
+        return rows;
+    }
+
+    /** Заголовок строителя: «Хижина → что строит» (у шахты и без заказа — только хижина, у снесённой — координаты). */
+    private static Component builderTitle(final IColony colony, final BlockPos pos)
+    {
+        if (!(colony.getServerBuildingManager().getBuilding(pos) instanceof AbstractBuildingStructureBuilder builder))
+        {
+            return Component.literal(pos.toShortString());
+        }
+        final Component hut = Component.translatable(builder.getBuildingDisplayName());
+        if (!builder.hasWorkOrder())
+        {
+            return hut;
+        }
+        final Component order = builder.getWorkOrder().getDisplayName();
+        // У шахты MineColonies называет заказ путём к схеме (infrastructure/mineshafts/...) — его не показываем
+        return order.getString().contains("/") ? hut : Component.translatable("craftersahead.gui.why.builder", hut, order);
+    }
+
+    /** Не больше MAX_ROWS строк, остальное — одной строкой «…и ещё N». */
+    private static List<WhyPayloads.Row> limit(final List<WhyPayloads.Row> rows)
+    {
+        if (rows.size() <= MAX_ROWS)
+        {
+            return rows;
+        }
+        final List<WhyPayloads.Row> cut = new ArrayList<>(rows.subList(0, MAX_ROWS));
+        cut.add(WhyPayloads.Row.note(Component.translatable("craftersahead.gui.why.more", rows.size() - MAX_ROWS)));
+        return cut;
     }
 }

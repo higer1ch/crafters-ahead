@@ -135,5 +135,11 @@
   "craftersahead.gui.why.builder": "%s → %s",
   "craftersahead.gui.why.need_clipboard": "You need a MineColonies clipboard in your inventory",
   "craftersahead.gui.why.error": "Couldn't collect data for the window, see the server log",
-  "craftersahead.gui.why.more": "…and %s more rows (the list is too long)"
+  "craftersahead.gui.why.more": "…and %s more rows (the list is too long)",
+  "craftersahead.gui.why.tab_builds": "Builds",
+  "craftersahead.gui.why.tab_orders": "Ordered (%s)",
+  "craftersahead.gui.orders.entry": "%s§8 · %s min ago%s",
+  "craftersahead.gui.orders.nobody": "§8not picked up yet",
+  "craftersahead.gui.why.auto_off_short": "Automation: §4off",
+  "craftersahead.gui.why.no_permission": "Only an operator can change settings"
 }
