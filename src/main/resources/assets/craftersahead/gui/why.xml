@@ -1,8 +1,10 @@
 <!--
-  Окно «Почему» (Crafters Ahead). Разметка BlockUI — та же, что у окон MineColonies.
+  Окно «Заказы наперёд» (Crafters Ahead). Разметка BlockUI — та же, что у окон MineColonies.
   pos="x y" — отступ от левого верхнего угла, size="ширина высота" (в пикселях интерфейса или в %).
-  Строку списка (<box>) код заполняет сам: у строки строителя видно только "header",
-  у строки предмета — "icon", "name" и "verdict".
+  Строку списка (<box>) код заполняет сам:
+    у строки строителя видно "toggle" (плашка-кнопка: стрелка ▾/▸ и имя),
+    у пояснения — "note",
+    у строки предмета — "icon", "name" и "verdict".
 -->
 <window xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" size="256 244"
         xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/ldtteam/BlockUI/version/main/src/main/resources/assets/blockui/gui/block_ui.xsd">
@@ -10,12 +12,22 @@
     <!-- Фон — бумажный лист строителя из MineColonies -->
     <image source="minecolonies:textures/gui/builderhut/builder_paper_sketch.png" size="100% 100%"/>
 
-    <text size="100% 11" pos="0 11" color="black" textalign="MIDDLE" label="$(craftersahead.gui.why.title)"/>
+    <!-- Плашка-лента под заголовком — как под именем строителя в окне его ресурсов -->
+    <image source="minecolonies:textures/gui/builderhut/builder_sketch_left.png" size="6 15" pos="40 8"/>
+    <image source="minecolonies:textures/gui/builderhut/builder_sketch_center.png" size="164 15" pos="46 8"/>
+    <image source="minecolonies:textures/gui/builderhut/builder_sketch_right.png" size="6 15" pos="210 8"/>
+    <text size="100% 11" pos="0 11" color="blue" textalign="MIDDLE" label="$(craftersahead.gui.why.title)"/>
     <text id="auto" size="100% 11" pos="0 24" color="black" textalign="MIDDLE"/>
 
     <list id="rows" size="226 192" pos="15 40">
-        <box size="100% 30" linewidth="1">
-            <text id="header" size="210 26" pos="4 2" color="blue" textalign="MIDDLE_LEFT"/>
+        <!-- Рамок у строк нет: строителей отделяют плашки -->
+        <box size="100% 30" linewidth="0">
+            <!-- Плашка строителя — кнопка во всю ширину (клик сворачивает/разворачивает).
+                 Кнопка в BlockUI — тег <button> (тега <buttonimage> нет, такие элементы молча пропускаются);
+                 картинка — большая кнопка строителя MineColonies -->
+            <button id="toggle" size="216 18" pos="0 6" textalign="MIDDLE_LEFT"
+                    source="minecolonies:textures/gui/builderhut/builder_button_large.png"/>
+            <text id="note" size="210 26" pos="4 2" color="black" textalign="MIDDLE_LEFT"/>
             <itemicon id="icon" size="16 16" pos="3 7"/>
             <text id="name" size="190 9" pos="23 3" color="black"/>
             <text id="verdict" size="190 17" pos="23 12" color="black"/>

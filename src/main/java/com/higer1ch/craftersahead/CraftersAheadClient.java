@@ -51,6 +51,15 @@ public final class CraftersAheadClient
     /** Сервер прислал данные — открыть окно. */
     static void openWhy(final WhyPayloads.Data data)
     {
-        new WhyWindow(data).open();
+        // Ошибка в обработчике пакета выкидывает игрока из мира — окно того не стоит:
+        // в худшем случае оно просто не откроется, а причина будет в логе
+        try
+        {
+            new WhyWindow(data).open();
+        }
+        catch (final RuntimeException e)
+        {
+            CraftersAhead.LOGGER.error("Could not open the Crafters Ahead window", e);
+        }
     }
 }

@@ -1,6 +1,7 @@
 package com.higer1ch.craftersahead;
 
 import com.ldtteam.blockui.Pane;
+import com.ldtteam.blockui.controls.Button;
 import com.ldtteam.blockui.controls.ItemIcon;
 import com.ldtteam.blockui.controls.Text;
 import com.ldtteam.blockui.views.BOWindow;
@@ -9,69 +10,165 @@ import com.ldtteam.blockui.views.ScrollingList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
- * Окно «Почему» (BlockUI): по каждому строителю колонии — заказан ли каждый его предмет и почему.
- * Внешний вид — в assets/craftersahead/gui/why.xml, здесь только заполнение данными.
- * Только клиент.
+ * Окно «Заказы наперёд» (BlockUI): по каждому строителю колонии — заказан ли каждый его предмет и почему.
+ * Кнопка «v» у строителя сворачивает его предметы. Внешний вид — в assets/craftersahead/gui/why.xml,
+ * здесь только заполнение данными. Только клиент.
  */
 public final class WhyWindow extends BOWindow
 {
     private static final ResourceLocation LAYOUT = ResourceLocation.fromNamespaceAndPath(CraftersAhead.MOD_ID, "gui/why.xml");
 
+    /** Какие строители свёрнуты (по тексту заголовка) — помним, пока игра запущена. */
+    private static final Set<String> COLLAPSED = new HashSet<>();
+
+    private final List<WhyPayloads.Row> rows;
+    /** Строки, которые сейчас видны (без предметов свёрнутых строителей). */
+    private final List<WhyPayloads.Row> visible = new ArrayList<>();
+    private final ScrollingList list;
+
     public WhyWindow(final WhyPayloads.Data data)
     {
         super(LAYOUT);
-        findPaneOfTypeByID("auto", Text.class).setText(Component.translatable(
-            data.autoEnabled() ? "craftersahead.gui.why.auto_on" : "craftersahead.gui.why.auto_off"));
+        this.rows = data.rows();
+        final Text auto = findPaneOfTypeByID("auto", Text.class);
+        if (auto != null)
+        {
+            auto.setText(Component.translatable(
+                data.autoEnabled() ? "craftersahead.gui.why.auto_on" : "craftersahead.gui.why.auto_off"));
+        }
 
-        final List<WhyPayloads.Row> rows = data.rows();
-        findPaneOfTypeByID("rows", ScrollingList.class).setDataProvider(new ScrollingList.DataProvider()
+        list = findPaneOfTypeByID("rows", ScrollingList.class);
+        rebuildVisible();
+        if (list == null)
+        {
+            throw new IllegalStateException("why.xml has no list with id \"rows\"");
+        }
+        list.setDataProvider(new ScrollingList.DataProvider()
         {
             @Override
             public int getElementCount()
             {
-                return rows.size();
+                return visible.size();
             }
 
             @Override
             public void updateElement(final int index, final Pane rowPane)
             {
-                fillRow(rows.get(index), rowPane);
+                fillRow(visible.get(index), rowPane);
             }
         });
     }
 
-    /** Одна строка: у заголовка строителя — крупный текст, у предмета — иконка, «N × название» и вердикт. */
-    private static void fillRow(final WhyPayloads.Row row, final Pane rowPane)
+    /** Пересобрать видимые строки: у свёрнутого строителя оставить только его заголовок. */
+    private void rebuildVisible()
     {
-        final Text header = rowPane.findPaneOfTypeByID("header", Text.class);
+        visible.clear();
+        boolean hide = false;
+        for (final WhyPayloads.Row row : rows)
+        {
+            if (row.kind() == WhyPayloads.Kind.BUILDER)
+            {
+                hide = COLLAPSED.contains(key(row));
+                visible.add(row);
+            }
+            else if (!hide)
+            {
+                visible.add(row);
+            }
+        }
+    }
+
+    private static String key(final WhyPayloads.Row header)
+    {
+        return header.text().getString();
+    }
+
+    /** Сколько строк (предметов и пояснений) у строителя под этим заголовком. */
+    private int childCount(final WhyPayloads.Row header)
+    {
+        int count = 0;
+        boolean inside = false;
+        for (final WhyPayloads.Row row : rows)
+        {
+            if (row.kind() == WhyPayloads.Kind.BUILDER)
+            {
+                if (inside)
+                {
+                    break;
+                }
+                inside = row == header;
+            }
+            else if (inside && row.kind() == WhyPayloads.Kind.ITEM)
+            {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private void toggle(final WhyPayloads.Row header)
+    {
+        if (!COLLAPSED.remove(key(header)))
+        {
+            COLLAPSED.add(key(header));
+        }
+        rebuildVisible();
+        list.refreshElementPanes();
+    }
+
+    /** Одна строка: у строителя — кнопка «v»/«>» и заголовок, у предмета — иконка, «N × название» и вердикт. */
+    private void fillRow(final WhyPayloads.Row row, final Pane rowPane)
+    {
+        final Button toggle = rowPane.findPaneOfTypeByID("toggle", Button.class);
+        final Text note = rowPane.findPaneOfTypeByID("note", Text.class);
         final ItemIcon icon = rowPane.findPaneOfTypeByID("icon", ItemIcon.class);
         final Text name = rowPane.findPaneOfTypeByID("name", Text.class);
         final Text verdict = rowPane.findPaneOfTypeByID("verdict", Text.class);
 
-        // Тонкая светло-коричневая рамка — под цвет бумаги (чёрная в XML смотрелась тяжело)
+        if (toggle == null || note == null || icon == null || name == null || verdict == null)
+        {
+            return; // разметка (why.xml) не совпала с кодом — лучше пустая строка, чем падение
+        }
+
+        final WhyPayloads.Kind kind = row.kind();
+
+        // Лёгкое разделение: бледная тонкая рамка у предметов и пояснений, у плашек строителей — без рамки
         if (rowPane instanceof Box box)
         {
-            box.setColor(0xB4, 0xA0, 0x7C);
+            box.setLineWidth(kind == WhyPayloads.Kind.BUILDER ? 0 : 1);
+            box.setColor(0xDA, 0xCD, 0xAF);
         }
 
-        final boolean isItem = row.kind() == WhyPayloads.Kind.ITEM;
-        header.setVisible(!isItem);
-        icon.setVisible(isItem);
-        name.setVisible(isItem);
-        verdict.setVisible(isItem);
+        toggle.setVisible(kind == WhyPayloads.Kind.BUILDER);
+        note.setVisible(kind == WhyPayloads.Kind.NOTE);
+        icon.setVisible(kind == WhyPayloads.Kind.ITEM);
+        name.setVisible(kind == WhyPayloads.Kind.ITEM);
+        verdict.setVisible(kind == WhyPayloads.Kind.ITEM);
 
-        if (isItem)
+        switch (kind)
         {
-            icon.setItem(row.stack());
-            name.setText(Component.literal(row.amount() + " × ").append(row.stack().getHoverName()));
-            verdict.setText(onPaper(row.text()));
-        }
-        else
-        {
-            header.setText(row.kind() == WhyPayloads.Kind.BUILDER ? row.text() : onPaper(row.text()));
+            case BUILDER ->
+            {
+                // Вся плашка — одна кнопка: «▾ имя» (развёрнут) или «▸ имя (N)» (свёрнут, N скрытых предметов)
+                final boolean collapsed = COLLAPSED.contains(key(row));
+                final Component label = Component.literal(collapsed ? " ▸ " : " ▾ ").append(row.text());
+                toggle.setText(collapsed ? label.copy().append(Component.literal(" (" + childCount(row) + ")")) : label);
+                toggle.setColors(0xFF1F3F9F, 0xFF3F7F1F, 0xFF7F7F7F);
+                toggle.setHandler(b -> toggle(row));
+            }
+            case NOTE -> note.setText(onPaper(row.text()));
+            case ITEM ->
+            {
+                icon.setItem(row.stack());
+                name.setText(Component.literal(row.amount() + " × ").append(row.stack().getHoverName()));
+                verdict.setText(onPaper(row.text()));
+            }
         }
     }
 
