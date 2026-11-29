@@ -19,11 +19,15 @@ public final class WhyPayloads
 {
     private WhyPayloads() {}
 
-    /** Клиент → сервер: «пришли, что сейчас происходит у строителей моей колонии». */
-    public record Request() implements CustomPacketPayload
+    /**
+     * Клиент → сервер: «пришли, что сейчас происходит у строителей моей колонии».
+     * fromHut — открыто кнопкой в хижине строителя (там планшет не нужен), иначе — клавишей.
+     */
+    public record Request(boolean fromHut) implements CustomPacketPayload
     {
         public static final Type<Request> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(CraftersAhead.MOD_ID, "why_request"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, Request> CODEC = StreamCodec.unit(new Request());
+        public static final StreamCodec<RegistryFriendlyByteBuf, Request> CODEC =
+            ByteBufCodecs.BOOL.map(Request::new, Request::fromHut).cast();
 
         @Override
         public Type<Request> type()

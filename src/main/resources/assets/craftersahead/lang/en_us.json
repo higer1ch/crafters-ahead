@@ -10,6 +10,8 @@
   "craftersahead.configuration.rerequestCooldownSeconds.tooltip": "The same item is requested for the same builder at most once per this many seconds.",
   "craftersahead.configuration.requestTimeoutMinutes": "Request timeout (minutes)",
   "craftersahead.configuration.requestTimeoutMinutes.tooltip": "If our request stays unfinished this long (e.g. the crafter lacks ingredients), it is cancelled. 0 = never.",
+  "craftersahead.configuration.windowNeedsClipboard": "Window key needs a clipboard",
+  "craftersahead.configuration.windowNeedsClipboard.tooltip": "The \"Crafting ahead\" window key works only with a MineColonies clipboard in the inventory (or in creative). The button in the builder's hut always works.",
   "craftersahead.configuration.includeMines": "Also pre-order for mines",
   "craftersahead.configuration.includeMines.tooltip": "Pre-order fences, planks and cobblestone for miners too. Off by default: a mine can take crafters away from builders.",
   "craftersahead.configuration.maxActivePerBuilder": "Max active requests per builder",
@@ -130,5 +132,6 @@
   "craftersahead.gui.why.title": "Crafting ahead",
   "craftersahead.gui.why.auto_on": "Automation: §2on",
   "craftersahead.gui.why.auto_off": "Automation: §4off§r — nothing is being ordered",
-  "craftersahead.gui.why.builder": "%s → %s"
+  "craftersahead.gui.why.builder": "%s → %s",
+  "craftersahead.gui.why.need_clipboard": "You need a MineColonies clipboard in your inventory"
 }

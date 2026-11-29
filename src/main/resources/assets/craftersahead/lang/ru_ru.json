@@ -10,6 +10,8 @@
   "craftersahead.configuration.rerequestCooldownSeconds.tooltip": "Один и тот же предмет одному строителю — не чаще, чем раз в столько секунд.",
   "craftersahead.configuration.requestTimeoutMinutes": "Таймаут запроса (мин)",
   "craftersahead.configuration.requestTimeoutMinutes.tooltip": "Если наш запрос не выполнен за столько минут (например, у ремесленника нет ингредиентов), мод его отменяет. 0 — никогда.",
+  "craftersahead.configuration.windowNeedsClipboard": "Клавиша окна — только с планшетом",
+  "craftersahead.configuration.windowNeedsClipboard.tooltip": "Окно «Заказы наперёд» по клавише открывается, только если в инвентаре есть планшет MineColonies (или в творческом режиме). Кнопка в хижине строителя работает всегда.",
   "craftersahead.configuration.includeMines": "Заказывать и для шахт",
   "craftersahead.configuration.includeMines.tooltip": "Заранее заказывать заборы, доски и булыжник и для шахтёров. По умолчанию выкл.: шахта может перехватывать ремесленников у строителей.",
   "craftersahead.configuration.maxActivePerBuilder": "Запросов на строителя",
@@ -130,5 +132,6 @@
   "craftersahead.gui.why.title": "Заказы наперёд",
   "craftersahead.gui.why.auto_on": "Автоматика: §2включена",
   "craftersahead.gui.why.auto_off": "Автоматика: §4выключена§r — сейчас ничего не заказывается",
-  "craftersahead.gui.why.builder": "%s → %s"
+  "craftersahead.gui.why.builder": "%s → %s",
+  "craftersahead.gui.why.need_clipboard": "Нужен планшет MineColonies в инвентаре"
 }

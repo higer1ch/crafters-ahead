@@ -29,6 +29,11 @@ public final class Config
         "Off by default: a mine can take crafters away from builders. Command: /craftersahead config mines on|off")
       .define("includeMines", false);
 
+    public static final ModConfigSpec.BooleanValue WINDOW_NEEDS_CLIPBOARD = BUILDER
+      .comment("The \"Crafting ahead\" window key (J) works only with a MineColonies clipboard in the inventory",
+        "(or in creative). The button in the builder's hut always works.")
+      .define("windowNeedsClipboard", true);
+
     public static final ModConfigSpec.IntValue CHECK_INTERVAL_SECONDS = BUILDER
       .comment("How often (in seconds) the mod checks builders and creates requests")
       .defineInRange("checkIntervalSeconds", 30, 5, 600);
@@ -150,6 +155,11 @@ public final class Config
     public static boolean autoEnabled()
     {
         return !SPEC.isLoaded() || AUTO_ENABLED.get();
+    }
+
+    public static boolean windowNeedsClipboard()
+    {
+        return !SPEC.isLoaded() || WINDOW_NEEDS_CLIPBOARD.get();
     }
 
     public static boolean includeMines()

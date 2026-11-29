@@ -71,3 +71,5 @@ The jar appears in `build/libs/`. `./gradlew runClient` starts a development cli
 GPL-3.0. Crafters Ahead is an unofficial addon and is not affiliated with the MineColonies team.
 
 Files from the NeoForge MDK template are under MIT, see [`TEMPLATE_LICENSE.txt`](TEMPLATE_LICENSE.txt).
+
+The hut button texture (`textures/gui/button_why*.png`) is MineColonies' mini button (`builder_button_mini.png`, GPL-3.0, by the MineColonies team) with a hammer icon drawn on top. The window uses MineColonies' own GUI textures at runtime.

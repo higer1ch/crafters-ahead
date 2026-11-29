@@ -1,6 +1,5 @@
 package com.higer1ch.craftersahead;
 
-import com.ldtteam.blockui.Alignment;
 import com.ldtteam.blockui.BOScreen;
 import com.ldtteam.blockui.PaneBuilders;
 import com.ldtteam.blockui.controls.ButtonImage;
@@ -62,14 +61,13 @@ public final class CraftersAheadClient
         {
             final ButtonImage button = new ButtonImage();
             button.setID(HUT_BUTTON_ID);
-            button.setImage(ResourceLocation.fromNamespaceAndPath("minecolonies", "textures/gui/builderhut/builder_button_mini.png"));
-            button.setSize(22, 15);
-            button.setPosition(8, 10);
-            button.setText(Component.literal("CA"));
-            button.setTextRenderBox(22, 15);
-            button.setTextAlignment(Alignment.MIDDLE);
-            button.setColors(0xFF000000, 0xFF3F7F1F, 0xFF7F7F7F);
-            button.setHandler(b -> PacketDistributor.sendToServer(new WhyPayloads.Request()));
+            // Мини-кнопка MineColonies с иконкой молотка; при наведении — светлее
+            button.setImage(ResourceLocation.fromNamespaceAndPath(CraftersAhead.MOD_ID, "textures/gui/button_why.png"));
+            button.setImageHighlight(ResourceLocation.fromNamespaceAndPath(CraftersAhead.MOD_ID, "textures/gui/button_why_highlight.png"));
+            button.setSize(14, 15);
+            // Внутри листа (бумага — x 9..182, с рваным краем), слева от заголовка (он с x=30)
+            button.setPosition(14, 11);
+            button.setHandler(b -> PacketDistributor.sendToServer(new WhyPayloads.Request(true)));
             window.addChild(button);
             // Подсказку — только после добавления: BlockUI требует, чтобы у кнопки уже было окно
             PaneBuilders.singleLineTooltip(Component.translatable("craftersahead.gui.why.title"), button);
@@ -89,7 +87,7 @@ public final class CraftersAheadClient
             final Minecraft mc = Minecraft.getInstance();
             if (mc.player != null && mc.screen == null)
             {
-                PacketDistributor.sendToServer(new WhyPayloads.Request());
+                PacketDistributor.sendToServer(new WhyPayloads.Request(false));
             }
         }
     }
