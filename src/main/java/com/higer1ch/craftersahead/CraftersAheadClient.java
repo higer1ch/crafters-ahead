@@ -1,6 +1,14 @@
 package com.higer1ch.craftersahead;
 
+import com.ldtteam.blockui.Alignment;
+import com.ldtteam.blockui.BOScreen;
+import com.ldtteam.blockui.PaneBuilders;
+import com.ldtteam.blockui.controls.ButtonImage;
+import com.minecolonies.core.client.gui.modules.building.WindowBuilderResModule;
 import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.neoforged.bus.api.IEventBus;
@@ -33,6 +41,44 @@ public final class CraftersAheadClient
 
         modEventBus.addListener((RegisterKeyMappingsEvent event) -> event.register(OPEN_WHY));
         NeoForge.EVENT_BUS.addListener(CraftersAheadClient::onClientTick);
+        NeoForge.EVENT_BUS.addListener(CraftersAheadClient::onScreenInit);
+    }
+
+    private static final String HUT_BUTTON_ID = "craftersahead_why";
+
+    /**
+     * Кнопка «CA» на вкладке «Ресурсы» хижины строителя — открывает то же окно, что клавиша.
+     * Окно MineColonies не подменяем: кнопка добавляется в уже открытое окно кодом
+     * (слева от описания; справа может стоять кнопка EMI из Colony EMI Bridge).
+     */
+    private static void onScreenInit(final ScreenEvent.Init.Post event)
+    {
+        if (!(event.getScreen() instanceof BOScreen screen) || !(screen.getWindow() instanceof WindowBuilderResModule window)
+            || window.findPaneByID(HUT_BUTTON_ID) != null)
+        {
+            return;
+        }
+        try
+        {
+            final ButtonImage button = new ButtonImage();
+            button.setID(HUT_BUTTON_ID);
+            button.setImage(ResourceLocation.fromNamespaceAndPath("minecolonies", "textures/gui/builderhut/builder_button_mini.png"));
+            button.setSize(22, 15);
+            button.setPosition(8, 10);
+            button.setText(Component.literal("CA"));
+            button.setTextRenderBox(22, 15);
+            button.setTextAlignment(Alignment.MIDDLE);
+            button.setColors(0xFF000000, 0xFF3F7F1F, 0xFF7F7F7F);
+            button.setHandler(b -> PacketDistributor.sendToServer(new WhyPayloads.Request()));
+            window.addChild(button);
+            // Подсказку — только после добавления: BlockUI требует, чтобы у кнопки уже было окно
+            PaneBuilders.singleLineTooltip(Component.translatable("craftersahead.gui.why.title"), button);
+        }
+        catch (final RuntimeException e)
+        {
+            // Не роняем окно хижины из-за кнопки: в худшем случае её просто не будет
+            CraftersAhead.LOGGER.warn("Could not add the Crafters Ahead button to the builder hut", e);
+        }
     }
 
     /** Нажали клавишу в игре (не в чате и не в другом окне) — просим у сервера данные для окна. */
