@@ -73,6 +73,8 @@ configurations {
 dependencies {
     // MineColonies — нужен и для компиляции, и в тестовой игре
     implementation "com.ldtteam:minecolonies:${minecolonies_version}"
+    // BlockUI — окна в стиле MineColonies (окно «Почему»); в игре приходит вместе с MineColonies
+    compileOnly "com.ldtteam:blockui:1.0.211-1.21.1-snapshot"
 }
 
 // Подставляет версию, имя и т. п. из gradle.properties в src/main/templates (neoforge.mods.toml)

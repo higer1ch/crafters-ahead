@@ -1,0 +1,87 @@
+package com.higer1ch.craftersahead;
+
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.List;
+
+/**
+ * Пакеты для окна «Почему»: клиент просит данные ({@link Request}), сервер отвечает ({@link Data}).
+ * Данные — то же, что пишет в чат команда /craftersahead why, только по строкам.
+ */
+public final class WhyPayloads
+{
+    private WhyPayloads() {}
+
+    /** Клиент → сервер: «пришли, что сейчас происходит у строителей моей колонии». */
+    public record Request() implements CustomPacketPayload
+    {
+        public static final Type<Request> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(CraftersAhead.MOD_ID, "why_request"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Request> CODEC = StreamCodec.unit(new Request());
+
+        @Override
+        public Type<Request> type()
+        {
+            return TYPE;
+        }
+    }
+
+    /** Вид строки в окне. */
+    public enum Kind
+    {
+        /** Заголовок строителя: имя хижины и что строит. */
+        BUILDER,
+        /** Причина для всего строителя или общее сообщение (нет колонии, нет заказов…). */
+        NOTE,
+        /** Вердикт по одному предмету: иконка, количество, текст. */
+        ITEM
+    }
+
+    /** Одна строка окна. stack и amount есть только у ITEM. */
+    public record Row(Kind kind, ItemStack stack, int amount, Component text)
+    {
+        public static final StreamCodec<RegistryFriendlyByteBuf, Row> CODEC = StreamCodec.composite(
+            ByteBufCodecs.VAR_INT, r -> r.kind().ordinal(),
+            ItemStack.OPTIONAL_STREAM_CODEC, Row::stack,
+            ByteBufCodecs.VAR_INT, Row::amount,
+            ComponentSerialization.TRUSTED_STREAM_CODEC, Row::text,
+            (kind, stack, amount, text) -> new Row(Kind.values()[kind], stack, amount, text));
+
+        public static Row builder(final Component text)
+        {
+            return new Row(Kind.BUILDER, ItemStack.EMPTY, 0, text);
+        }
+
+        public static Row note(final Component text)
+        {
+            return new Row(Kind.NOTE, ItemStack.EMPTY, 0, text);
+        }
+
+        public static Row item(final ItemStack stack, final int amount, final Component text)
+        {
+            return new Row(Kind.ITEM, stack.copyWithCount(1), amount, text);
+        }
+    }
+
+    /** Сервер → клиент: включена ли автоматика и строки для окна. */
+    public record Data(boolean autoEnabled, List<Row> rows) implements CustomPacketPayload
+    {
+        public static final Type<Data> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(CraftersAhead.MOD_ID, "why_data"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Data> CODEC = StreamCodec.composite(
+            ByteBufCodecs.BOOL, Data::autoEnabled,
+            Row.CODEC.apply(ByteBufCodecs.list()), Data::rows,
+            Data::new);
+
+        @Override
+        public Type<Data> type()
+        {
+            return TYPE;
+        }
+    }
+}

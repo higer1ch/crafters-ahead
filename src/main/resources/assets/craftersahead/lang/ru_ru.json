@@ -124,5 +124,11 @@
   "craftersahead.cmd.list.title": "§a== Crafters Ahead: активные заказы (%s)",
   "craftersahead.cmd.list.entry": "  %s × %s §7для строителя %s, %s мин назад%s%s",
   "craftersahead.cmd.list.crafter": ", ремесленник: %s",
-  "craftersahead.cmd.list.timeout": ", отмена через %s мин"
+  "craftersahead.cmd.list.timeout": ", отмена через %s мин",
+  "key.categories.craftersahead": "Crafters Ahead",
+  "key.craftersahead.why": "Окно «Заказы наперёд»",
+  "craftersahead.gui.why.title": "Заказы наперёд",
+  "craftersahead.gui.why.auto_on": "Автоматика: §2включена",
+  "craftersahead.gui.why.auto_off": "Автоматика: §4выключена§r — сейчас ничего не заказывается",
+  "craftersahead.gui.why.builder": "%s → %s"
 }

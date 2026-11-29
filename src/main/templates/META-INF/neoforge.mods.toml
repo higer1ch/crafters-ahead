@@ -39,3 +39,11 @@ Idle MineColonies crafters pre-craft materials for your builders' current constr
     versionRange="[1.1.1349-1.21.1-snapshot,)"
     ordering="AFTER"
     side="BOTH"
+
+# The "Why" window is a BlockUI window (BlockUI comes with MineColonies)
+[[dependencies.${mod_id}]]
+    modId="blockui"
+    type="required"
+    versionRange="[1.0.211-1.21.1-snapshot,)"
+    ordering="AFTER"
+    side="CLIENT"

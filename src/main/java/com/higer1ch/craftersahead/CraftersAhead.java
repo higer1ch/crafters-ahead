@@ -32,8 +32,11 @@ public class CraftersAhead
         // Экран настроек в меню «Моды» — только там, где есть окно игры
         if (FMLEnvironment.dist == Dist.CLIENT)
         {
-            CraftersAheadClient.init(modContainer);
+            CraftersAheadClient.init(modContainer, modEventBus);
         }
+
+        // Пакеты для окна «Почему» (клиент просит — сервер отвечает)
+        modEventBus.addListener(WhyNetwork::register);
 
         // Когда игра регистрирует команды — добавляем свою
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> ShowCommand.register(event.getDispatcher()));

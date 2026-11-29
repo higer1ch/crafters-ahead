@@ -124,5 +124,11 @@
   "craftersahead.cmd.list.title": "§a== Crafters Ahead: pending requests (%s)",
   "craftersahead.cmd.list.entry": "  %s × %s §7for builder %s, %s min ago%s%s",
   "craftersahead.cmd.list.crafter": ", crafter: %s",
-  "craftersahead.cmd.list.timeout": ", cancels in %s min"
+  "craftersahead.cmd.list.timeout": ", cancels in %s min",
+  "key.categories.craftersahead": "Crafters Ahead",
+  "key.craftersahead.why": "\"Crafting ahead\" window",
+  "craftersahead.gui.why.title": "Crafting ahead",
+  "craftersahead.gui.why.auto_on": "Automation: §2on",
+  "craftersahead.gui.why.auto_off": "Automation: §4off§r — nothing is being ordered",
+  "craftersahead.gui.why.builder": "%s → %s"
 }
