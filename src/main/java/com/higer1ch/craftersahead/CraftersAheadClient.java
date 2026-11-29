@@ -45,20 +45,29 @@ public final class CraftersAheadClient
 
     private static final String HUT_BUTTON_ID = "craftersahead_why";
 
+    /** Кнопку уже не добавить (MineColonies или BlockUI изменились) — больше не пытаемся. */
+    private static boolean hutButtonBroken;
+
     /**
-     * Кнопка «CA» на вкладке «Ресурсы» хижины строителя — открывает то же окно, что клавиша.
+     * Кнопка с молотком на вкладке «Ресурсы» хижины строителя — открывает то же окно, что клавиша.
      * Окно MineColonies не подменяем: кнопка добавляется в уже открытое окно кодом
      * (слева от описания; справа может стоять кнопка EMI из Colony EMI Bridge).
+     * <p>
+     * WindowBuilderResModule — внутренний класс MineColonies: если его переименуют, ошибка
+     * (NoClassDefFoundError) случилась бы на любом открытом экране. Поэтому вся проверка — внутри защиты.
      */
     private static void onScreenInit(final ScreenEvent.Init.Post event)
     {
-        if (!(event.getScreen() instanceof BOScreen screen) || !(screen.getWindow() instanceof WindowBuilderResModule window)
-            || window.findPaneByID(HUT_BUTTON_ID) != null)
+        if (hutButtonBroken || !(event.getScreen() instanceof BOScreen screen))
         {
             return;
         }
         try
         {
+            if (!(screen.getWindow() instanceof WindowBuilderResModule window) || window.findPaneByID(HUT_BUTTON_ID) != null)
+            {
+                return;
+            }
             final ButtonImage button = new ButtonImage();
             button.setID(HUT_BUTTON_ID);
             // Мини-кнопка MineColonies с иконкой молотка; при наведении — светлее
@@ -72,10 +81,11 @@ public final class CraftersAheadClient
             // Подсказку — только после добавления: BlockUI требует, чтобы у кнопки уже было окно
             PaneBuilders.singleLineTooltip(Component.translatable("craftersahead.gui.why.title"), button);
         }
-        catch (final RuntimeException e)
+        catch (final RuntimeException | LinkageError e)
         {
             // Не роняем окно хижины из-за кнопки: в худшем случае её просто не будет
-            CraftersAhead.LOGGER.warn("Could not add the Crafters Ahead button to the builder hut", e);
+            hutButtonBroken = true;
+            CraftersAhead.LOGGER.warn("Could not add the Crafters Ahead button to the builder hut; the J key still works", e);
         }
     }
 
@@ -101,7 +111,7 @@ public final class CraftersAheadClient
         {
             new WhyWindow(data).open();
         }
-        catch (final RuntimeException e)
+        catch (final RuntimeException | LinkageError e)
         {
             CraftersAhead.LOGGER.error("Could not open the Crafters Ahead window", e);
         }

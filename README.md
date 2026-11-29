@@ -28,10 +28,18 @@ That's a small test on one building. Raw data: [`bench/results.csv`](bench/resul
 
 All numbers above are configurable.
 
+## "Crafting ahead" window (since 0.2.0)
+
+A MineColonies-style window that shows, for every builder with a work order, whether each needed item is pre-ordered and if not, why (already requested, already at the builder, no crafter knows the recipe, the crafter is busy, blacklisted...). It is the same as `/craftersahead why`, without the chat spam.
+
+- **Open it** with the hammer button on the Resources tab of the builder's hut, or with the **J** key (rebindable in Controls).
+- By default the key works only with a **MineColonies clipboard** in your inventory (or in creative); the hut button always works. Setting: `windowNeedsClipboard`. This is for immersion, not a restriction: `/craftersahead why` shows the same data to anyone.
+- Click a builder to collapse or expand its items. Builders the mod skips (mines, unless enabled) are listed last.
+
 ## Installation
 
 1. Install NeoForge for Minecraft 1.21.1.
-2. Install **MineColonies** (required; tested with 1.1.1349 for 1.21.1).
+2. Install **MineColonies** (required; tested with 1.1.1349 for 1.21.1) with its libraries. The window needs **BlockUI 1.0.211 or newer** on the client.
 3. Put the Crafters Ahead jar into the `mods` folder, **on both the server and the client**.
 
 ## Commands
@@ -45,6 +53,7 @@ All numbers above are configurable.
 | `/craftersahead auto [on/off]` | Show status / turn automation on or off (op) |
 | `/craftersahead config` | Show settings; change them with `config <setting> <value>` (op) |
 | `/craftersahead blacklist [add/remove <item>]` | Items the mod never orders or uses (op to change) |
+| `/craftersahead request [<item> [count]]`, `debug on/off`, `bench [reset]` | Debugging and benchmark tools (op; `bench` in creative only) |
 
 In single player the world owner can change settings even with cheats off.
 

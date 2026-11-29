@@ -133,5 +133,7 @@
   "craftersahead.gui.why.auto_on": "Автоматика: §2включена",
   "craftersahead.gui.why.auto_off": "Автоматика: §4выключена§r — сейчас ничего не заказывается",
   "craftersahead.gui.why.builder": "%s → %s",
-  "craftersahead.gui.why.need_clipboard": "Нужен планшет MineColonies в инвентаре"
+  "craftersahead.gui.why.need_clipboard": "Нужен планшет MineColonies в инвентаре",
+  "craftersahead.gui.why.error": "Не удалось собрать данные для окна — подробности в логе сервера",
+  "craftersahead.gui.why.more": "…и ещё %s строк (список слишком длинный)"
 }

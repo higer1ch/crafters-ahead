@@ -133,5 +133,7 @@
   "craftersahead.gui.why.auto_on": "Automation: §2on",
   "craftersahead.gui.why.auto_off": "Automation: §4off§r — nothing is being ordered",
   "craftersahead.gui.why.builder": "%s → %s",
-  "craftersahead.gui.why.need_clipboard": "You need a MineColonies clipboard in your inventory"
+  "craftersahead.gui.why.need_clipboard": "You need a MineColonies clipboard in your inventory",
+  "craftersahead.gui.why.error": "Couldn't collect data for the window, see the server log",
+  "craftersahead.gui.why.more": "…and %s more rows (the list is too long)"
 }

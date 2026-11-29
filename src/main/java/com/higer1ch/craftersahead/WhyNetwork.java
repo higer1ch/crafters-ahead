@@ -15,11 +15,15 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import java.util.List;
 
 /**
- * Сеть для окна «Почему»: регистрирует пакеты и на сервере собирает ответ — той же логикой,
- * что команда /craftersahead why ({@link AheadRequester#explain}). Ничего в колонии не меняет.
+ * Сеть для окна «Заказы наперёд»: регистрирует пакеты и на сервере собирает ответ — той же логикой,
+ * что команда /craftersahead why ({@link AheadRequester#explain}). Запросов не создаёт (только чистит
+ * у себя в памяти записи об уже закрытых запросах — как и сама команда).
  */
 public final class WhyNetwork
 {
@@ -40,15 +44,40 @@ public final class WhyNetwork
         {
             return;
         }
+        // Не чаще раза в секунду на игрока: зажатая клавиша не должна гонять полный проход по колонии каждый тик
+        final long now = player.serverLevel().getGameTime();
+        final Long last = LAST_REQUEST.get(player.getUUID());
+        if (last != null && now - last < 20)
+        {
+            return;
+        }
+        LAST_REQUEST.put(player.getUUID(), now);
+
         // Клавишей — только с планшетом MineColonies (или в креативе), если так в настройках.
-        // Проверяем на сервере, чтобы это нельзя было обойти модом на клиенте.
+        // Это про погружение, а не защита: «из хижины» сообщает клиент, а те же данные и так
+        // даёт команда /craftersahead why.
         if (!request.fromHut() && Config.windowNeedsClipboard() && !player.getAbilities().instabuild && !hasClipboard(player))
         {
             player.displayClientMessage(Component.translatable("craftersahead.gui.why.need_clipboard"), true);
             return;
         }
-        ctx.reply(collect(player));
+        // Ошибка в обработчике пакета выкидывает игрока из мира — окно того не стоит
+        try
+        {
+            ctx.reply(collect(player));
+        }
+        catch (final RuntimeException e)
+        {
+            CraftersAhead.LOGGER.error("Could not collect data for the Crafters Ahead window", e);
+            player.displayClientMessage(Component.translatable("craftersahead.gui.why.error"), true);
+        }
     }
+
+    /** Когда игрок последний раз запрашивал окно (игровое время), чтобы не чаще раза в секунду. */
+    private static final Map<UUID, Long> LAST_REQUEST = new HashMap<>();
+
+    /** Больше строк в один пакет не кладём: огромная колония не должна превысить лимит размера пакета. */
+    private static final int MAX_ROWS = 1000;
 
     private static boolean hasClipboard(final ServerPlayer player)
     {
@@ -103,6 +132,13 @@ public final class WhyNetwork
         if (rows.isEmpty())
         {
             rows.add(WhyPayloads.Row.note(ShowCommand.t("no_orders")));
+        }
+        if (rows.size() > MAX_ROWS)
+        {
+            final int hidden = rows.size() - MAX_ROWS;
+            final List<WhyPayloads.Row> cut = new ArrayList<>(rows.subList(0, MAX_ROWS));
+            cut.add(WhyPayloads.Row.note(Component.translatable("craftersahead.gui.why.more", hidden)));
+            return new WhyPayloads.Data(AheadRequester.isAutoEnabled(), cut);
         }
         return new WhyPayloads.Data(AheadRequester.isAutoEnabled(), rows);
     }

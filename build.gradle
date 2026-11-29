@@ -73,8 +73,19 @@ configurations {
 dependencies {
     // MineColonies — нужен и для компиляции, и в тестовой игре
     implementation "com.ldtteam:minecolonies:${minecolonies_version}"
-    // BlockUI — окна в стиле MineColonies (окно «Почему»); в игре приходит вместе с MineColonies
+    // BlockUI — окна в стиле MineColonies (окно «Заказы наперёд»). Игрок ставит его вместе с MineColonies.
+    // В тестовую игру Maven сам подтягивает от MineColonies более старую 1.0.199, а мод требует 1.0.211
+    // (на ней проверен) — поэтому кладём в тестовую игру именно 1.0.211.
     compileOnly "com.ldtteam:blockui:1.0.211-1.21.1-snapshot"
+    localRuntime "com.ldtteam:blockui:1.0.211-1.21.1-snapshot"
+}
+
+// GPL: текст лицензии — внутрь jar (имя берём заранее: внутри rename{} нельзя трогать project из-за кэша конфигурации)
+def licenseName = "LICENSE_${mod_id}"
+tasks.named('jar', Jar).configure {
+    from('LICENSE') {
+        rename { licenseName }
+    }
 }
 
 // Подставляет версию, имя и т. п. из gradle.properties в src/main/templates (neoforge.mods.toml)
