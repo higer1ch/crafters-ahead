@@ -40,7 +40,7 @@ Idle MineColonies crafters pre-craft materials for your builders' current constr
     ordering="AFTER"
     side="BOTH"
 
-# The "Why" window is a BlockUI window (BlockUI comes with MineColonies)
+# The "Crafting ahead" window is a BlockUI window (BlockUI comes with MineColonies)
 [[dependencies.${mod_id}]]
     modId="blockui"
     type="required"

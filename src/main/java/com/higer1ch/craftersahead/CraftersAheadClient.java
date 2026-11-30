@@ -21,12 +21,12 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Только для клиента (игры с окном): кнопка «Настройки» у мода в меню «Моды» и окно «Почему».
+ * Только для клиента (игры с окном): кнопка «Настройки» у мода в меню «Моды» и окно «Заказы наперёд».
  * Отдельный класс — чтобы на выделенном сервере, где нет экранов, он вообще не загружался.
  */
 public final class CraftersAheadClient
 {
-    /** Клавиша окна «Почему» (по умолчанию J, меняется в «Управление»). */
+    /** Клавиша окна «Заказы наперёд» (по умолчанию J, меняется в «Управление»). */
     private static final KeyMapping OPEN_WHY = new KeyMapping("key.craftersahead.why",
         InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, "key.categories.craftersahead");
 

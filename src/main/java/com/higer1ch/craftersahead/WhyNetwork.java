@@ -58,7 +58,11 @@ public final class WhyNetwork
         final long now = player.serverLevel().getGameTime();
         final Long last = LAST_REQUEST.get(player.getUUID());
         // now < last — игрок перешёл в другой мир, где время меньше (в одиночной игре таблица общая на всю игру)
-        if (last != null && now >= last && now - last < 20)
+        // Клавиша (её можно зажать) — раз в секунду; кнопки (хижина, «назад» из настроек) — до 4 раз в секунду,
+        // иначе «назад» сразу после открытия настроек молча не обновлял бы окно. Совсем без лимита нельзя:
+        // флаг fromHut присылает клиент, а каждый запрос — полный проход по колонии
+        final long minGap = request.fromHut() ? 5 : 20;
+        if (last != null && now >= last && now - last < minGap)
         {
             return;
         }

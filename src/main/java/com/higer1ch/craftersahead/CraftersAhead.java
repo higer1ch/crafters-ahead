@@ -35,7 +35,7 @@ public class CraftersAhead
             CraftersAheadClient.init(modContainer, modEventBus);
         }
 
-        // Пакеты для окна «Почему» (клиент просит — сервер отвечает)
+        // Пакеты для окна «Заказы наперёд» (клиент просит — сервер отвечает)
         modEventBus.addListener(WhyNetwork::register);
 
         // Когда игра регистрирует команды — добавляем свою

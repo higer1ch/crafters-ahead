@@ -12,7 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import java.util.List;
 
 /**
- * Пакеты для окна «Почему»: клиент просит данные ({@link Request}), сервер отвечает ({@link Data}).
+ * Пакеты для окна «Заказы наперёд»: клиент просит данные ({@link Request}), сервер отвечает ({@link Data}).
  * Данные — то же, что пишет в чат команда /craftersahead why, только по строкам.
  */
 public final class WhyPayloads

@@ -42,7 +42,7 @@ Operators (and the owner of a single player world) can also change things right 
 - click **"Automation: on/off"** under the title to switch automation;
 - on the Excluded tab, **"+ Add the item in your hand"** adds the item in your main hand, and the red **✕** removes an entry.
 
-**Settings page (0.4.0).** The gear in the top right corner of the window opens all the mod's settings on a second page of the same window; the arrow goes back. General settings (automation, mines, the clipboard rule, check interval, orders per builder, repeat cooldown, timeout for stuck orders, ingredient reserve) have -/+ buttons (Shift: 10 times bigger step), and each crafter can be allowed or forbidden in collapsible groups (wood, stone, metal, food, other). Changes apply at once and are saved to the config file.
+**Settings page (0.4.0).** The gear in the top right corner of the window opens all the mod's settings on a second page of the same window; the arrow goes back. General settings (automation, mines, the clipboard rule, check interval, orders per builder, repeat cooldown, timeout for stuck orders, ingredient reserve): toggles have an on/off button, numbers have -/+ (Shift: 10 times bigger step), and each crafter can be allowed or forbidden in collapsible groups (wood, stone, metal, food, other). Changes apply at once and are saved to the config file.
 
 Other players see the same data, read-only. The server checks the permission itself.
 
@@ -54,7 +54,7 @@ Other players see the same data, read-only. The server checks the permission its
 
 1. Install NeoForge for Minecraft 1.21.1.
 2. Install **MineColonies** (required; tested with 1.1.1349 for 1.21.1) with its libraries. The window needs **BlockUI 1.0.211 or newer** on the client.
-3. Put the Crafters Ahead jar into the `mods` folder, **on both the server and the client**. The server and the players need the same version of the mod (0.3.0 can't connect to 0.2.x).
+3. Put the Crafters Ahead jar into the `mods` folder, **on both the server and the client**. The server and the players need the same version of the mod (0.4.0 can't connect to 0.3.x or older).
 
 ## Commands
 
