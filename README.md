@@ -25,6 +25,7 @@ That's a small test on one building. Raw data: [`bench/results.csv`](bench/resul
 - It won't use the last 64 of ingredients nobody in the colony can craft (diamonds, shroomlight, ...) and never touches blacklisted items.
 - Requests that hang for more than 20 minutes (e.g. the crafter lacks ingredients) are cancelled.
 - Mines are off by default, so they don't take crafters away from builders.
+- It reads some MineColonies internals (builder resources, crafter jobs), so a major MineColonies update may break it until Crafters Ahead is updated. If that happens, the automation turns itself off with an error in the server log instead of crashing the server.
 
 All numbers above are configurable.
 
@@ -70,7 +71,7 @@ In single player the world owner can change settings even with cheats off.
 
 ## Config
 
-`config/craftersahead-server.toml`, created on first world load. Can also be edited in-game through the NeoForge mod config screen or with `/craftersahead config`.
+`config/craftersahead-server.toml`, created on first world load. Can also be edited in-game through the NeoForge mod config screen or with `/craftersahead config`. The window setting `windowNeedsClipboard` is changed only in the file or the config screen, not by the command.
 
 ## Building from source
 

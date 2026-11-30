@@ -180,6 +180,30 @@ public final class AheadRequester
     /** Вызывается NeoForge каждый серверный тик (20 раз в секунду). Работаем раз в Config.checkIntervalTicks(). */
     public static void onServerTick(final ServerTickEvent.Post event)
     {
+        if (brokenByUpdate)
+        {
+            return;
+        }
+        try
+        {
+            tick();
+        }
+        catch (final LinkageError e)
+        {
+            // Мод опирается на внутренние классы MineColonies (core.*). Если обновление MineColonies их поменяло,
+            // Java бросает LinkageError (NoSuchMethodError, NoClassDefFoundError…) — без этого упал бы весь сервер.
+            // Выключаемся до перезапуска сервера (настройку auto в файле не трогаем) и пишем в лог один раз.
+            brokenByUpdate = true;
+            CraftersAhead.LOGGER.error("Crafters Ahead turned itself off until the server restarts: MineColonies probably changed "
+                + "in a way this version doesn't support. Please report it at https://github.com/higer1ch/crafters-ahead/issues", e);
+        }
+    }
+
+    /** true — словили LinkageError (см. onServerTick), автоматика выключена до перезапуска сервера. */
+    private static boolean brokenByUpdate = false;
+
+    private static void tick()
+    {
         // Замеры для сравнения «с модом / без мода» — работают и при выключенной автоматике
         try
         {

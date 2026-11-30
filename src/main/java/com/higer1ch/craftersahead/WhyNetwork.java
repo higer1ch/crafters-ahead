@@ -56,7 +56,8 @@ public final class WhyNetwork
         // Не чаще раза в секунду на игрока: зажатая клавиша не должна гонять полный проход по колонии каждый тик
         final long now = player.serverLevel().getGameTime();
         final Long last = LAST_REQUEST.get(player.getUUID());
-        if (last != null && now - last < 20)
+        // now < last — игрок перешёл в другой мир, где время меньше (в одиночной игре таблица общая на всю игру)
+        if (last != null && now >= last && now - last < 20)
         {
             return;
         }
@@ -75,7 +76,7 @@ public final class WhyNetwork
         {
             ctx.reply(collect(player));
         }
-        catch (final RuntimeException e)
+        catch (final RuntimeException | LinkageError e)
         {
             CraftersAhead.LOGGER.error("Could not collect data for the Crafters Ahead window", e);
             player.displayClientMessage(Component.translatable("craftersahead.gui.why.error"), true);
@@ -99,7 +100,7 @@ public final class WhyNetwork
             AheadRequester.setAutoEnabled(request.enabled());
             ctx.reply(collect(player));
         }
-        catch (final RuntimeException e)
+        catch (final RuntimeException | LinkageError e)
         {
             CraftersAhead.LOGGER.error("Could not switch automation from the Crafters Ahead window", e);
             player.displayClientMessage(Component.translatable("craftersahead.gui.why.error"), true);
@@ -157,7 +158,7 @@ public final class WhyNetwork
             player.displayClientMessage(ShowCommand.t(request.add() ? "blacklist.added" : "blacklist.removed", shown), true);
             ctx.reply(collect(player));
         }
-        catch (final RuntimeException e)
+        catch (final RuntimeException | LinkageError e)
         {
             CraftersAhead.LOGGER.error("Could not change the blacklist from the Crafters Ahead window", e);
             player.displayClientMessage(Component.translatable("craftersahead.gui.why.error"), true);
