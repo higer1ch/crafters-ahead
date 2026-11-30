@@ -67,7 +67,7 @@
   "craftersahead.cmd.help.request": "  §erequest§r — create one request manually",
   "craftersahead.cmd.help.request_item": "  §erequest <item> [count]§r — test request for any item from the nearest builder",
   "craftersahead.cmd.help.debug": "  §edebug on/off§r — detailed debug log",
-  "craftersahead.cmd.help.bench": "  §ebench [reset]§r — measurements: build time and builder idle time (creative only)",
+  "craftersahead.cmd.help.bench": "  §ebench [on/off/reset]§r — measurements: build time and builder idle time (creative only, off by default)",
   "craftersahead.cmd.blacklist.title": "§a== Never ordered or used (%s):",
   "craftersahead.cmd.blacklist.empty": "  §7(empty)",
   "craftersahead.cmd.blacklist.already": "Already in the list: %s",
@@ -173,5 +173,7 @@
   "craftersahead.gui.settings.unit.timeout": "%s min",
   "craftersahead.gui.settings.unit.timeout.zero": "never",
   "craftersahead.gui.settings.unit.reserve": "%s",
-  "craftersahead.gui.settings.unit.reserve.zero": "off"
+  "craftersahead.gui.settings.unit.reserve.zero": "off",
+  "craftersahead.cmd.bench.state": "§7Measurements: %s§7 (turn on: §ebench on§7)",
+  "craftersahead.cmd.broken_by_update": "§cThe command failed: MineColonies was probably updated in a way this version of Crafters Ahead doesn't support. See the server log."
 }

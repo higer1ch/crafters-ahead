@@ -29,7 +29,7 @@ That's a small test on one building. Raw data: [`bench/results.csv`](bench/resul
 
 All numbers above are configurable.
 
-## "Crafting ahead" window (since 0.2.0, tabs since 0.3.0)
+## "Crafting ahead" window (since 0.2.0, tabs since 0.3.0, settings since 0.4.0)
 
 A MineColonies-style window with three tabs:
 
@@ -41,6 +41,8 @@ Operators (and the owner of a single player world) can also change things right 
 
 - click **"Automation: on/off"** under the title to switch automation;
 - on the Excluded tab, **"+ Add the item in your hand"** adds the item in your main hand, and the red **✕** removes an entry.
+
+**Settings page (0.4.0).** The gear in the top right corner of the window opens all the mod's settings on a second page of the same window; the arrow goes back. General settings (automation, mines, the clipboard rule, check interval, orders per builder, repeat cooldown, timeout for stuck orders, ingredient reserve) have -/+ buttons (Shift: 10 times bigger step), and each crafter can be allowed or forbidden in collapsible groups (wood, stone, metal, food, other). Changes apply at once and are saved to the config file.
 
 Other players see the same data, read-only. The server checks the permission itself.
 
@@ -65,13 +67,13 @@ Other players see the same data, read-only. The server checks the permission its
 | `/craftersahead auto [on/off]` | Show status / turn automation on or off (op) |
 | `/craftersahead config` | Show settings; change them with `config <setting> <value>` (op) |
 | `/craftersahead blacklist [add/remove <item>]` | Items the mod never orders or uses (op to change) |
-| `/craftersahead request [<item> [count]]`, `debug on/off`, `bench [reset]` | Debugging and benchmark tools (op; `bench` in creative only) |
+| `/craftersahead request [<item> [count]]`, `debug on/off`, `bench [on/off/reset]` | Debugging and benchmark tools (op; `bench` in creative only, off by default) |
 
 In single player the world owner can change settings even with cheats off.
 
 ## Config
 
-`config/craftersahead-server.toml`, created on first world load. Can also be edited in-game through the NeoForge mod config screen or with `/craftersahead config`. The window setting `windowNeedsClipboard` is changed only in the file or the config screen, not by the command.
+`config/craftersahead-server.toml`, created on first world load. Can also be edited in-game on the window's settings page, through the NeoForge mod config screen or with `/craftersahead config`. The window setting `windowNeedsClipboard` is changed on the settings page, in the file or the config screen, not by the command.
 
 ## Building from source
 
@@ -93,4 +95,4 @@ GPL-3.0. Crafters Ahead is an unofficial addon and is not affiliated with the Mi
 
 Files from the NeoForge MDK template are under MIT, see [`TEMPLATE_LICENSE.txt`](TEMPLATE_LICENSE.txt).
 
-The hut button texture (`textures/gui/button_why*.png`) is MineColonies' mini button (`builder_button_mini.png`, GPL-3.0, by the MineColonies team) with a hammer icon drawn on top. The tab textures (`textures/gui/tab.png`, `tab_inactive.png`) are MineColonies' `builder_button_medium.png` narrowed to 72 px; the inactive one is blended half and half with `builder_button_medium_disabled.png`. The window uses MineColonies' own GUI textures at runtime.
+The hut button texture (`textures/gui/button_why*.png`) is MineColonies' mini button (`builder_button_mini.png`, GPL-3.0, by the MineColonies team) with a hammer icon drawn on top. The gear and arrow icons (`textures/gui/icon_*.png`) are drawn for this mod. The tab textures (`textures/gui/tab.png`, `tab_inactive.png`) are MineColonies' `builder_button_medium.png` narrowed to 72 px; the inactive one is blended half and half with `builder_button_medium_disabled.png`. The window uses MineColonies' own GUI textures at runtime.

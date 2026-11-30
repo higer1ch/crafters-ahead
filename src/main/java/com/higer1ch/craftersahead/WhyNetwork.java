@@ -273,23 +273,23 @@ public final class WhyNetwork
     private static List<WhyPayloads.Row> collectOrders(final IColony colony)
     {
         final List<WhyPayloads.Row> rows = new ArrayList<>();
-        final List<AheadRequester.OurEntry> entries = AheadRequester.listOurs(colony);
+        final List<OurRequests.OurEntry> entries = OurRequests.listOurs(colony);
         if (entries.isEmpty())
         {
             rows.add(WhyPayloads.Row.note(ShowCommand.t("list.none")));
             return rows;
         }
         // listOurs отсортирован от старых к новым — строители идут в порядке своего самого старого заказа
-        final Map<BlockPos, List<AheadRequester.OurEntry>> byBuilder = new LinkedHashMap<>();
-        for (final AheadRequester.OurEntry e : entries)
+        final Map<BlockPos, List<OurRequests.OurEntry>> byBuilder = new LinkedHashMap<>();
+        for (final OurRequests.OurEntry e : entries)
         {
             byBuilder.computeIfAbsent(e.builder(), k -> new ArrayList<>()).add(e);
         }
         final long timeout = Config.requestTimeoutTicks();
-        for (final Map.Entry<BlockPos, List<AheadRequester.OurEntry>> group : byBuilder.entrySet())
+        for (final Map.Entry<BlockPos, List<OurRequests.OurEntry>> group : byBuilder.entrySet())
         {
             rows.add(WhyPayloads.Row.builder(builderTitle(colony, group.getKey())));
-            for (final AheadRequester.OurEntry e : group.getValue())
+            for (final OurRequests.OurEntry e : group.getValue())
             {
                 final Component crafter = e.crafter() == null
                     ? Component.translatable("craftersahead.gui.orders.nobody")

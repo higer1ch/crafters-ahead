@@ -27,16 +27,16 @@ public class OurRequestsData extends SavedData
     public static void onServerStarted(final MinecraftServer srv)
     {
         server = srv;
-        AheadRequester.clearTracking();
+        OurRequests.clearTracking();
         get(); // при первом обращении NeoForge читает файл и вызывает load()
-        CraftersAhead.LOGGER.info("Crafters Ahead: loaded {} tracked requests from save", AheadRequester.trackedCount());
+        CraftersAhead.LOGGER.info("Crafters Ahead: loaded {} tracked requests from save", OurRequests.trackedCount());
     }
 
     /** Мир закрыт: забыть всё, чтобы заказы одного мира не попали в другой. */
     public static void onServerStopped()
     {
         server = null;
-        AheadRequester.clearTracking();
+        OurRequests.clearTracking();
     }
 
     public static boolean hasServer()
@@ -68,7 +68,7 @@ public class OurRequestsData extends SavedData
         final ListTag list = tag.getList("requests", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++)
         {
-            AheadRequester.restore(list.getCompound(i), provider);
+            OurRequests.restore(list.getCompound(i), provider);
         }
         return new OurRequestsData();
     }
@@ -76,7 +76,7 @@ public class OurRequestsData extends SavedData
     @Override
     public @NotNull CompoundTag save(final @NotNull CompoundTag tag, final HolderLookup.@NotNull Provider provider)
     {
-        tag.put("requests", AheadRequester.saveAll(provider));
+        tag.put("requests", OurRequests.saveAll(provider));
         return tag;
     }
 }

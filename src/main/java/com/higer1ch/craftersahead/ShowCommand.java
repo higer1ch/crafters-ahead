@@ -5,6 +5,7 @@ import com.minecolonies.api.colony.IColonyManager;
 import com.minecolonies.api.colony.buildings.IBuilding;
 import com.minecolonies.core.colony.buildings.AbstractBuildingStructureBuilder;
 import com.minecolonies.core.colony.buildings.utils.BuildingBuilderResource;
+import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -43,69 +44,93 @@ public class ShowCommand
         return t(on ? "on" : "off");
     }
 
+    /**
+     * Обёртка для каждой команды. Мод опирается на внутренние классы MineColonies: если обновление MineColonies
+     * их поменяло, Java бросает LinkageError, а его Minecraft в командах не ловит (ловит только Exception) —
+     * упал бы весь сервер. С обёрткой команда пишет ошибку в чат и в лог, сервер работает дальше.
+     */
+    private static Command<CommandSourceStack> guard(final Command<CommandSourceStack> command)
+    {
+        return ctx -> {
+            try
+            {
+                return command.run(ctx);
+            }
+            catch (final LinkageError e)
+            {
+                CraftersAhead.LOGGER.error("Crafters Ahead command failed: MineColonies probably changed in a way this version "
+                    + "doesn't support. Please report it at https://github.com/higer1ch/crafters-ahead/issues", e);
+                ctx.getSource().sendFailure(t("broken_by_update"));
+                return 0;
+            }
+        };
+    }
+
     public static void register(final CommandDispatcher<CommandSourceStack> dispatcher)
     {
         dispatcher.register(
           Commands.literal("craftersahead")
-            .executes(ShowCommand::show) // просто /craftersahead — то же, что show
-            .then(Commands.literal("show").executes(ShowCommand::show))
-            .then(Commands.literal("request").requires(ShowCommand::isOp).executes(ShowCommand::request)
+            .executes(guard(ShowCommand::show)) // просто /craftersahead — то же, что show
+            .then(Commands.literal("show").executes(guard(ShowCommand::show)))
+            .then(Commands.literal("request").requires(ShowCommand::isOp).executes(guard(ShowCommand::request))
                     .then(Commands.argument("item", ResourceLocationArgument.id())
                             .suggests((c, b) -> SharedSuggestionProvider.suggestResource(BuiltInRegistries.ITEM.keySet(), b))
-                            .executes(c -> requestCustom(c, ResourceLocationArgument.getId(c, "item"), 1))
+                            .executes(guard(c -> requestCustom(c, ResourceLocationArgument.getId(c, "item"), 1)))
                             .then(Commands.argument("count", IntegerArgumentType.integer(1, 4096))
-                                    .executes(c -> requestCustom(c, ResourceLocationArgument.getId(c, "item"), IntegerArgumentType.getInteger(c, "count"))))))
+                                    .executes(guard(c -> requestCustom(c, ResourceLocationArgument.getId(c, "item"), IntegerArgumentType.getInteger(c, "count")))))))
             .then(Commands.literal("auto")
-                    .executes(ShowCommand::autoStatus)
-                    .then(Commands.literal("on").requires(ShowCommand::isOp).executes(c -> autoSet(c, true)))
-                    .then(Commands.literal("off").requires(ShowCommand::isOp).executes(c -> autoSet(c, false))))
+                    .executes(guard(ShowCommand::autoStatus))
+                    .then(Commands.literal("on").requires(ShowCommand::isOp).executes(guard(c -> autoSet(c, true))))
+                    .then(Commands.literal("off").requires(ShowCommand::isOp).executes(guard(c -> autoSet(c, false)))))
             .then(Commands.literal("debug").requires(ShowCommand::isOp)
-                    .then(Commands.literal("on").executes(c -> debugSet(c, true)))
-                    .then(Commands.literal("off").executes(c -> debugSet(c, false))))
+                    .then(Commands.literal("on").executes(guard(c -> debugSet(c, true))))
+                    .then(Commands.literal("off").executes(guard(c -> debugSet(c, false)))))
             .then(Commands.literal("config")
-                    .executes(ShowCommand::configShow)
+                    .executes(guard(ShowCommand::configShow))
                     .then(Commands.literal("interval").requires(ShowCommand::isOp)
                             .then(Commands.argument("seconds", IntegerArgumentType.integer(5, 600))
-                                    .executes(c -> configSet(c, Config.CHECK_INTERVAL_SECONDS, IntegerArgumentType.getInteger(c, "seconds")))))
+                                    .executes(guard(c -> configSet(c, Config.CHECK_INTERVAL_SECONDS, IntegerArgumentType.getInteger(c, "seconds"))))))
                     .then(Commands.literal("cooldown").requires(ShowCommand::isOp)
                             .then(Commands.argument("seconds", IntegerArgumentType.integer(0, 3600))
-                                    .executes(c -> configSet(c, Config.REREQUEST_COOLDOWN_SECONDS, IntegerArgumentType.getInteger(c, "seconds")))))
+                                    .executes(guard(c -> configSet(c, Config.REREQUEST_COOLDOWN_SECONDS, IntegerArgumentType.getInteger(c, "seconds"))))))
                     .then(Commands.literal("max").requires(ShowCommand::isOp)
                             .then(Commands.argument("count", IntegerArgumentType.integer(1, 10))
-                                    .executes(c -> configSet(c, Config.MAX_ACTIVE_PER_BUILDER, IntegerArgumentType.getInteger(c, "count")))))
+                                    .executes(guard(c -> configSet(c, Config.MAX_ACTIVE_PER_BUILDER, IntegerArgumentType.getInteger(c, "count"))))))
                     .then(Commands.literal("reserve").requires(ShowCommand::isOp)
                             .then(Commands.argument("count", IntegerArgumentType.integer(0, 10000))
-                                    .executes(c -> configSet(c, Config.RESERVE, IntegerArgumentType.getInteger(c, "count")))))
+                                    .executes(guard(c -> configSet(c, Config.RESERVE, IntegerArgumentType.getInteger(c, "count"))))))
                     .then(Commands.literal("mines").requires(ShowCommand::isOp)
-                            .then(Commands.literal("on").executes(c -> configSetBool(c, Config.INCLUDE_MINES, true)))
-                            .then(Commands.literal("off").executes(c -> configSetBool(c, Config.INCLUDE_MINES, false))))
+                            .then(Commands.literal("on").executes(guard(c -> configSetBool(c, Config.INCLUDE_MINES, true))))
+                            .then(Commands.literal("off").executes(guard(c -> configSetBool(c, Config.INCLUDE_MINES, false)))))
                     .then(Commands.literal("crafter").requires(ShowCommand::isOp)
                             .then(Commands.argument("building", StringArgumentType.word())
                                     .suggests((c, b) -> SharedSuggestionProvider.suggest(Config.CRAFTERS.keySet(), b))
-                                    .then(Commands.literal("on").executes(c -> crafterSet(c, StringArgumentType.getString(c, "building"), true)))
-                                    .then(Commands.literal("off").executes(c -> crafterSet(c, StringArgumentType.getString(c, "building"), false)))))
+                                    .then(Commands.literal("on").executes(guard(c -> crafterSet(c, StringArgumentType.getString(c, "building"), true))))
+                                    .then(Commands.literal("off").executes(guard(c -> crafterSet(c, StringArgumentType.getString(c, "building"), false))))))
                     .then(Commands.literal("timeout").requires(ShowCommand::isOp)
                             .then(Commands.argument("minutes", IntegerArgumentType.integer(0, 600))
-                                    .executes(c -> configSet(c, Config.REQUEST_TIMEOUT_MINUTES, IntegerArgumentType.getInteger(c, "minutes"))))))
+                                    .executes(guard(c -> configSet(c, Config.REQUEST_TIMEOUT_MINUTES, IntegerArgumentType.getInteger(c, "minutes")))))))
             .then(Commands.literal("blacklist")
-                    .executes(ShowCommand::blacklistShow)
+                    .executes(guard(ShowCommand::blacklistShow))
                     .then(Commands.literal("add").requires(ShowCommand::isOp)
                             .then(Commands.argument("item", StringArgumentType.greedyString())
                                     .suggests((c, b) -> SharedSuggestionProvider.suggestResource(BuiltInRegistries.ITEM.keySet(), b))
-                                    .executes(c -> blacklistChange(c, StringArgumentType.getString(c, "item"), true))))
+                                    .executes(guard(c -> blacklistChange(c, StringArgumentType.getString(c, "item"), true)))))
                     .then(Commands.literal("remove").requires(ShowCommand::isOp)
                             .then(Commands.argument("item", StringArgumentType.greedyString())
                                     .suggests((c, b) -> SharedSuggestionProvider.suggest(Config.blacklist().stream().map(String::valueOf), b))
-                                    .executes(c -> blacklistChange(c, StringArgumentType.getString(c, "item"), false)))))
-            .then(Commands.literal("list").executes(ShowCommand::list))
-            .then(Commands.literal("bench").requires(ShowCommand::isCreativeOrConsole).executes(ShowCommand::bench)
-                    .then(Commands.literal("reset").executes(c -> {
+                                    .executes(guard(c -> blacklistChange(c, StringArgumentType.getString(c, "item"), false))))))
+            .then(Commands.literal("list").executes(guard(ShowCommand::list)))
+            .then(Commands.literal("bench").requires(ShowCommand::isCreativeOrConsole).executes(guard(ShowCommand::bench))
+                    .then(Commands.literal("on").executes(guard(c -> benchSet(c, true))))
+                    .then(Commands.literal("off").executes(guard(c -> benchSet(c, false))))
+                    .then(Commands.literal("reset").executes(guard(c -> {
                         BenchTracker.reset();
                         c.getSource().sendSystemMessage(t("bench.reset"));
                         return 1;
-                    })))
-            .then(Commands.literal("why").executes(ShowCommand::why))
-            .then(Commands.literal("help").executes(ShowCommand::help)));
+                    }))))
+            .then(Commands.literal("why").executes(guard(ShowCommand::why)))
+            .then(Commands.literal("help").executes(guard(ShowCommand::help))));
     }
 
     /** /craftersahead why — почему автоматика сейчас (не) заказывает каждый предмет. Ничего не создаёт. */
@@ -257,7 +282,7 @@ public class ShowCommand
             source.sendFailure(t("not_in_colony"));
             return 0;
         }
-        final List<AheadRequester.OurEntry> entries = AheadRequester.listOurs(colony);
+        final List<OurRequests.OurEntry> entries = OurRequests.listOurs(colony);
         if (entries.isEmpty())
         {
             source.sendSystemMessage(t("list.none"));
@@ -265,7 +290,7 @@ public class ShowCommand
         }
         source.sendSystemMessage(t("list.title", entries.size()));
         final long timeout = Config.requestTimeoutTicks();
-        for (final AheadRequester.OurEntry e : entries)
+        for (final OurRequests.OurEntry e : entries)
         {
             final Object crafter = e.crafter() == null ? "" : t("list.crafter", Component.translatable(e.crafter().getBuildingDisplayName()));
             final Object left = timeout <= 0 ? "" : t("list.timeout", Math.max(0, (timeout - e.ageTicks()) / 1200));
@@ -317,12 +342,20 @@ public class ShowCommand
     {
         final CommandSourceStack s = ctx.getSource();
         s.sendSystemMessage(t("bench.title", onOff(Config.autoEnabled())));
+        s.sendSystemMessage(t("bench.state", onOff(BenchTracker.isEnabled())));
         final List<String> cur = BenchTracker.current();
         s.sendSystemMessage(t("bench.running", cur.isEmpty() ? t("bench.none") : ""));
         cur.forEach(l -> s.sendSystemMessage(Component.literal("  " + l)));
         s.sendSystemMessage(t("bench.finished", BenchTracker.FINISHED.isEmpty() ? t("bench.none") : ""));
         BenchTracker.FINISHED.forEach(l -> s.sendSystemMessage(Component.literal("  " + l)));
         return 1;
+    }
+
+    /** /craftersahead bench on|off — включить или выключить замеры (по умолчанию выключены). */
+    private static int benchSet(final CommandContext<CommandSourceStack> ctx, final boolean on)
+    {
+        BenchTracker.setEnabled(on);
+        return bench(ctx);
     }
 
     /** /craftersahead config crafter <здание> on|off — разрешить/запретить заказывать у этого ремесленника. */
@@ -353,7 +386,7 @@ public class ShowCommand
     /** /craftersahead debug on|off — подробный лог [trace] о каждом нашем запросе (в logs/latest.log). */
     private static int debugSet(final CommandContext<CommandSourceStack> ctx, final boolean enabled)
     {
-        AheadRequester.setDebug(enabled);
+        RequestTrace.setDebug(enabled);
         ctx.getSource().sendSystemMessage(t("debug", onOff(enabled)));
         return 1;
     }
@@ -396,17 +429,17 @@ public class ShowCommand
             for (final BuildingBuilderResource res : builder.getNeededResources().values())
             {
                 final MutableComponent line = Component.literal("  " + res.getAmount() + " × ").append(res.getItemStack().getHoverName());
-                final IBuilding crafter = AheadRequester.findCrafter(colony, res.getItemStack(), false);
+                final IBuilding crafter = ColonyCrafters.findCrafter(colony, res.getItemStack(), false);
                 if (crafter != null)
                 {
                     line.append(Component.literal(" §e← ")).append(Component.translatable(crafter.getBuildingDisplayName()));
-                    if (Config.isBlacklisted(res.getItemStack()) || AheadRequester.usesBlacklistedIngredient(crafter, res.getItemStack()))
+                    if (Config.isBlacklisted(res.getItemStack()) || ColonyCrafters.usesBlacklistedIngredient(crafter, res.getItemStack()))
                     {
                         line.append(t("show.blacklisted"));
                     }
                     else
                     {
-                        final ItemStack scarce = AheadRequester.findReserveViolation(colony, crafter, res.getItemStack(), res.getAmount());
+                        final ItemStack scarce = ColonyCrafters.findReserveViolation(colony, crafter, res.getItemStack(), res.getAmount());
                         if (scarce != null)
                         {
                             line.append(t("show.low_stock", scarce.getHoverName(), Config.reserve()));
@@ -502,8 +535,8 @@ public class ShowCommand
     /** /craftersahead auto — показать статус автоматики. */
     private static int autoStatus(final CommandContext<CommandSourceStack> ctx)
     {
-        ctx.getSource().sendSystemMessage(t("auto.status", onOff(AheadRequester.isAutoEnabled()), AheadRequester.countActive(),
-                                                              Config.checkIntervalTicks() / 20, AheadRequester.isDebug() ? t("auto.trace") : ""));
+        ctx.getSource().sendSystemMessage(t("auto.status", onOff(AheadRequester.isAutoEnabled()), OurRequests.countActive(),
+                                                              Config.checkIntervalTicks() / 20, RequestTrace.isDebug() ? t("auto.trace") : ""));
         return 1;
     }
 

@@ -1,0 +1,249 @@
+package com.higer1ch.craftersahead;
+
+import com.minecolonies.api.colony.ICitizenData;
+import com.minecolonies.api.colony.IColony;
+import com.minecolonies.api.colony.buildings.IBuilding;
+import com.minecolonies.api.colony.buildings.modules.ICraftingBuildingModule;
+import com.minecolonies.api.colony.buildings.workerbuildings.IWareHouse;
+import com.minecolonies.api.colony.requestsystem.request.IRequest;
+import com.minecolonies.api.colony.requestsystem.requestable.Stack;
+import com.minecolonies.api.colony.requestsystem.token.IToken;
+import com.minecolonies.api.crafting.IRecipeStorage;
+import com.minecolonies.api.crafting.ItemStorage;
+import com.minecolonies.api.util.InventoryUtils;
+import com.minecolonies.api.util.ItemStackUtils;
+import com.minecolonies.core.colony.buildings.AbstractBuildingStructureBuilder;
+import com.minecolonies.core.colony.jobs.AbstractJobCrafter;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentUtils;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Predicate;
+
+/**
+ * Вопросы к колонии, которые задаёт логика заказов: кто умеет крафтить предмет, свободен ли ремесленник,
+ * сколько предмета уже у строителя и на складах, не упрётся ли крафт в резерв или чёрный список.
+ * Ничего не меняет.
+ */
+final class ColonyCrafters
+{
+    private ColonyCrafters() {}
+
+    /** id здания MineColonies без «minecolonies:» (sawmill, lumberjack...) — как в настройках crafters. */
+    static String buildingId(final IBuilding building)
+    {
+        return building.getBuildingType().getRegistryName().getPath();
+    }
+
+    /**
+     * Ищет в колонии здание, ремесленник которого знает рецепт этого предмета.
+     *
+     * @param onlyFree true — подходит только здание, где ремесленники сейчас без задач крафта
+     * @return здание или null
+     */
+    static IBuilding findCrafter(final IColony colony, final ItemStack stack, final boolean onlyFree)
+    {
+        return findCrafter(colony, stack, onlyFree, true);
+    }
+
+    /**
+     * @param respectSettings true — пропускать ремесленников, отключённых в настройках (Config.CRAFTERS);
+     *                        false — «умеет ли колония вообще» (для проверки редкости ингредиентов и why)
+     */
+    static IBuilding findCrafter(final IColony colony, final ItemStack stack, final boolean onlyFree, final boolean respectSettings)
+    {
+        for (final IBuilding building : colony.getServerBuildingManager().getBuildings().values())
+        {
+            if (respectSettings && !Config.crafterAllowed(buildingId(building)))
+            {
+                continue;
+            }
+            // Хижина строителя и шахта умеют «крафтить» кое-что для себя (факелы и т.п.), но ремесленниками
+            // для мода не являются: работника-ремесленника там нет, и why путал «нет работника» с «никто не умеет»
+            if (building instanceof AbstractBuildingStructureBuilder)
+            {
+                continue;
+            }
+            // У здания может быть несколько модулей крафта (например, обычный крафт и печь)
+            for (final ICraftingBuildingModule module : building.getModulesByType(ICraftingBuildingModule.class))
+            {
+                if (module.getFirstRecipe(stack) != null && (!onlyFree || isCrafterFree(building)))
+                {
+                    return building;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Ремесленник «свободен», если в здании есть работник-ремесленник и у него нет задач, ГОТОВЫХ к крафту
+     * (getTaskQueue — то, что видно в окне «Задачи»).
+     * Задачи, принятые, но ждущие ингредиенты (getAssignedTasks), не мешают вообще: ремесленник берёт в работу ту,
+     * у которой ингредиенты собрались. Тест 1 (26.11): 4 застрявшие задачи без камня блокировали каменщика,
+     * хотя он стоял без дела. Наш собственный зависший запрос снимается таймаутом (Config.requestTimeoutMinutes).
+     * Здание без работника считаем занятым — крафтить всё равно некому.
+     */
+    static boolean isCrafterFree(final IBuilding building)
+    {
+        boolean hasCrafter = false;
+        for (final ICitizenData citizen : building.getAllAssignedCitizen())
+        {
+            if (citizen.getJob() instanceof AbstractJobCrafter<?, ?> job)
+            {
+                hasCrafter = true;
+                if (!job.getTaskQueue().isEmpty())
+                {
+                    return false;
+                }
+            }
+        }
+        return hasCrafter;
+    }
+
+    /** Сколько таких предметов уже лежит у строителя (инвентарь жителя + хижина и все её стеллажи). */
+    static int countAtBuilder(final ICitizenData worker, final IBuilding builder, final ItemStack stack)
+    {
+        // Сравниваем ровно так же, как будет сравнивать сам запрос (Stack.matches), — иначе MineColonies
+        // может посчитать предмет «уже есть в хижине», а мы — нет, и запрос закроется сразу же
+        final Stack probe = new Stack(stack, 1, 1);
+        final Predicate<ItemStack> same = s -> !ItemStackUtils.isEmpty(s) && probe.matches(s);
+        int count = InventoryUtils.getItemCountInItemHandler(worker.getInventory(), same);
+        // Считаем по всем контейнерам здания (getContainers: блок хижины + стеллажи) — как сама MineColonies
+        count += InventoryUtils.getCountFromBuilding(builder, same);
+        return count;
+    }
+
+    /**
+     * Смешанная проверка «редкости» по складу. Ингредиент считается добываемым, если ни одно здание колонии
+     * не умеет его крафтить (доски из брёвен — крафтятся, значит не редкие; грибосвет — только добывается).
+     * Для добываемых: если после крафта на складах останется меньше Config.reserve() — заказывать нельзя.
+     *
+     * @param count сколько штук предмета хотим получить
+     * @return ингредиент, который упирается в резерв (для сообщения), или null, если всё в порядке
+     */
+    static ItemStack findReserveViolation(final IColony colony, final IBuilding crafter, final ItemStack stack, final int count)
+    {
+        final int reserve = Config.reserve();
+        if (reserve <= 0)
+        {
+            return null;
+        }
+        for (final ICraftingBuildingModule module : crafter.getModulesByType(ICraftingBuildingModule.class))
+        {
+            final IRecipeStorage recipe = module.getFirstRecipe(stack);
+            if (recipe == null)
+            {
+                continue;
+            }
+            final int perCraft = Math.max(1, recipe.getPrimaryOutput().getCount());
+            final int crafts = (count + perCraft - 1) / perCraft; // округление вверх
+            for (final ItemStorage input : recipe.getCleanedInput())
+            {
+                final ItemStack ingredient = input.getItemStack();
+                // Крафтится кем-то в колонии — не редкий, цепочку пусть строит MineColonies
+                if (findCrafter(colony, ingredient, false, false) != null)
+                {
+                    continue;
+                }
+                final int needed = input.getAmount() * crafts;
+                if (countInWarehouses(colony, input) - needed < reserve)
+                {
+                    return ingredient;
+                }
+            }
+            return null; // проверяем тот же рецепт, который возьмёт ремесленник (первый подходящий)
+        }
+        return null;
+    }
+
+    /** Сколько такого предмета лежит на всех складах колонии. */
+    private static int countInWarehouses(final IColony colony, final ItemStorage item)
+    {
+        final Predicate<ItemStack> same = s -> ItemStackUtils.compareItemStacksIgnoreStackSize(s, item.getItemStack(),
+          !item.ignoreDamageValue(), !item.ignoreNBT());
+        int total = 0;
+        for (final IBuilding building : colony.getServerBuildingManager().getBuildings().values())
+        {
+            if (building instanceof IWareHouse)
+            {
+                total += InventoryUtils.getCountFromBuilding(building, same);
+            }
+        }
+        return total;
+    }
+
+    /** Нужен ли для крафта этого предмета в этом здании ингредиент из чёрного списка (например, грибосвет для Framed-блока). */
+    static boolean usesBlacklistedIngredient(final IBuilding crafter, final ItemStack stack)
+    {
+        for (final ICraftingBuildingModule module : crafter.getModulesByType(ICraftingBuildingModule.class))
+        {
+            final IRecipeStorage recipe = module.getFirstRecipe(stack);
+            if (recipe == null)
+            {
+                continue;
+            }
+            for (final ItemStorage input : recipe.getCleanedInput())
+            {
+                if (Config.isBlacklisted(input.getItemStack()))
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Имя здания для сообщений (переведённое на сервере нельзя — отдаём ключ без префикса). */
+    static String crafterName(final IBuilding building)
+    {
+        final String key = building.getBuildingDisplayName();
+        return key.substring(key.lastIndexOf('.') + 1) + " " + building.getPosition().toShortString();
+    }
+
+    /** Для /craftersahead why: чем занят ремесленник (сколько задач в очереди) или что работника нет. */
+    static Component crafterState(final IBuilding building)
+    {
+        int crafters = 0;
+        int queued = 0;
+        final List<Component> waiting = new ArrayList<>();
+        for (final ICitizenData citizen : building.getAllAssignedCitizen())
+        {
+            if (citizen.getJob() instanceof AbstractJobCrafter<?, ?> job)
+            {
+                crafters++;
+                queued += job.getTaskQueue().size();
+                for (final IToken<?> token : job.getAssignedTasks())
+                {
+                    waiting.add(describeTask(building.getColony(), token));
+                }
+            }
+        }
+        if (crafters == 0)
+        {
+            return AheadRequester.w("crafter_no_worker", crafterName(building));
+        }
+        return AheadRequester.w("crafter_state", crafterName(building), queued, waiting.size(),
+          waiting.isEmpty() ? "" : Component.literal(" [").append(ComponentUtils.formatList(waiting, Component.literal("; "))).append("]"));
+    }
+
+    /** Название задачи ремесленника и сколько у неё недособранных ингредиентов (дочерних запросов). */
+    private static Component describeTask(final IColony colony, final IToken<?> token)
+    {
+        try
+        {
+            final IRequest<?> request = colony.getRequestManager().getRequestForToken(token);
+            if (request == null)
+            {
+                return Component.literal("?");
+            }
+            return AheadRequester.w("task", request.getShortDisplayString(), request.getChildren().size());
+        }
+        catch (final Exception e)
+        {
+            return Component.literal("?");
+        }
+    }
+}

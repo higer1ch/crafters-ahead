@@ -24,11 +24,17 @@ import java.util.Map;
  * сам строитель. Когда стройка сменилась или закончилась — пишет в лог строку [bench] с итогами:
  * сколько шла стройка и сколько из этого времени строитель ждал материалы (состояние NEEDS_ITEM).
  * Работает и при выключенной автоматике — иначе не с чем сравнивать.
+ * <p>
+ * По умолчанию выключен (обычным игрокам замеры не нужны, а строки в логе — шум): включается
+ * командой /craftersahead bench on и живёт до выключения или перезапуска сервера.
  */
 public final class BenchTracker
 {
     private static final int SAMPLE_TICKS = 20;
+    /** Больше законченных строек не храним — список не должен расти без конца. */
+    private static final int MAX_FINISHED = 100;
     private static int counter = 0;
+    private static boolean enabled = false;
 
     /** Текущая стройка строителя. */
     static final class Run
@@ -75,9 +81,24 @@ public final class BenchTracker
 
     private BenchTracker() {}
 
+    static boolean isEnabled()
+    {
+        return enabled;
+    }
+
+    /** Выключение обрывает текущие замеры (их итог был бы неполным); законченные остаются до reset. */
+    static void setEnabled(final boolean on)
+    {
+        enabled = on;
+        if (!on)
+        {
+            CURRENT.clear();
+        }
+    }
+
     public static void tick()
     {
-        if (++counter < SAMPLE_TICKS)
+        if (!enabled || ++counter < SAMPLE_TICKS)
         {
             return;
         }
@@ -154,6 +175,10 @@ public final class BenchTracker
         CURRENT.remove(key);
         final String line = run.summary();
         FINISHED.add(line);
+        if (FINISHED.size() > MAX_FINISHED)
+        {
+            FINISHED.remove(0);
+        }
         CraftersAhead.LOGGER.info("[bench] done {}", line);
     }
 
