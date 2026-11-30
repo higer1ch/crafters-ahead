@@ -28,19 +28,30 @@ That's a small test on one building. Raw data: [`bench/results.csv`](bench/resul
 
 All numbers above are configurable.
 
-## "Crafting ahead" window (since 0.2.0)
+## "Crafting ahead" window (since 0.2.0, tabs since 0.3.0)
 
-A MineColonies-style window that shows, for every builder with a work order, whether each needed item is pre-ordered and if not, why (already requested, already at the builder, no crafter knows the recipe, the crafter is busy, blacklisted...). It is the same as `/craftersahead why`, without the chat spam.
+A MineColonies-style window with three tabs:
+
+- **Builds.** For every builder with a work order: whether each needed item is pre-ordered and if not, why (already requested, already at the builder, no crafter knows the recipe, the crafter is busy, blacklisted...). Same as `/craftersahead why`, without the chat spam.
+- **Ordered (N).** The mod's active orders, grouped by builder: item, crafter, how long ago, when it will be cancelled. Same as `/craftersahead list`.
+- **Excluded (N).** Items and tags the mod never orders or uses as ingredients. Same as `/craftersahead blacklist`.
+
+Operators (and the owner of a single player world) can also change things right in the window:
+
+- click **"Automation: on/off"** under the title to switch automation;
+- on the Excluded tab, **"+ Add the item in your hand"** adds the item in your main hand, and the red **✕** removes an entry.
+
+Other players see the same data, read-only. The server checks the permission itself.
 
 - **Open it** with the hammer button on the Resources tab of the builder's hut, or with the **J** key (rebindable in Controls).
 - By default the key works only with a **MineColonies clipboard** in your inventory (or in creative); the hut button always works. Setting: `windowNeedsClipboard`. This is for immersion, not a restriction: `/craftersahead why` shows the same data to anyone.
-- Click a builder to collapse or expand its items. Builders the mod skips (mines, unless enabled) are listed last.
+- Click a builder to collapse or expand its items. The open tab and collapsed builders are remembered until you quit the game. Builders the mod skips (mines, unless enabled) are listed last.
 
 ## Installation
 
 1. Install NeoForge for Minecraft 1.21.1.
 2. Install **MineColonies** (required; tested with 1.1.1349 for 1.21.1) with its libraries. The window needs **BlockUI 1.0.211 or newer** on the client.
-3. Put the Crafters Ahead jar into the `mods` folder, **on both the server and the client**.
+3. Put the Crafters Ahead jar into the `mods` folder, **on both the server and the client**. The server and the players need the same version of the mod (0.3.0 can't connect to 0.2.x).
 
 ## Commands
 
@@ -81,4 +92,4 @@ GPL-3.0. Crafters Ahead is an unofficial addon and is not affiliated with the Mi
 
 Files from the NeoForge MDK template are under MIT, see [`TEMPLATE_LICENSE.txt`](TEMPLATE_LICENSE.txt).
 
-The hut button texture (`textures/gui/button_why*.png`) is MineColonies' mini button (`builder_button_mini.png`, GPL-3.0, by the MineColonies team) with a hammer icon drawn on top. The inactive tab texture (`textures/gui/tab_inactive.png`) is MineColonies' `builder_button_medium.png` and `builder_button_medium_disabled.png` blended half and half. The window uses MineColonies' own GUI textures at runtime.
+The hut button texture (`textures/gui/button_why*.png`) is MineColonies' mini button (`builder_button_mini.png`, GPL-3.0, by the MineColonies team) with a hammer icon drawn on top. The tab textures (`textures/gui/tab.png`, `tab_inactive.png`) are MineColonies' `builder_button_medium.png` narrowed to 72 px; the inactive one is blended half and half with `builder_button_medium_disabled.png`. The window uses MineColonies' own GUI textures at runtime.
