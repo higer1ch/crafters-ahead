@@ -105,13 +105,14 @@ final class OurRequests
     static void restore(final CompoundTag tag, final HolderLookup.Provider provider)
     {
         final ItemStack stack = ItemStack.parseOptional(provider, tag.getCompound("stack"));
-        if (!tag.hasUUID("id") || stack.isEmpty())
-        {
-            return;
-        }
         if (tag.contains("count"))
         {
             stack.setCount(tag.getInt("count"));
+        }
+        // Пустоту проверяем после setCount: запись с count 0 не должна стать активным заказом
+        if (!tag.hasUUID("id") || stack.isEmpty())
+        {
+            return;
         }
         final IToken<?> token = new StandardToken(tag.getUUID("id"));
         final BuilderKey key = new BuilderKey(tag.getInt("colony"), BlockPos.of(tag.getLong("pos")));

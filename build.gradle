@@ -64,6 +64,12 @@ neoForge {
             sourceSet(sourceSets.main)
         }
     }
+
+    // Автотесты JUnit (src/test/java): запускаются с загруженной игрой без окна — gradlew test
+    unitTest {
+        enable()
+        testedMod = mods."${mod_id}"
+    }
 }
 
 configurations {
@@ -78,6 +84,14 @@ dependencies {
     // (на ней проверен) — поэтому кладём в тестовую игру именно 1.0.211.
     compileOnly "com.ldtteam:blockui:1.0.211-1.21.1-snapshot"
     localRuntime "com.ldtteam:blockui:1.0.211-1.21.1-snapshot"
+
+    // Автотесты
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
 }
 
 // GPL: текст лицензии — внутрь jar (имя берём заранее: внутри rename{} нельзя трогать project из-за кэша конфигурации)
