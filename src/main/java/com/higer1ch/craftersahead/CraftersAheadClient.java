@@ -122,4 +122,20 @@ public final class CraftersAheadClient
             CraftersAhead.LOGGER.error("Could not open the Crafters Ahead window", e);
         }
     }
+
+    /** Сервер прислал настройки — показать их страницей в открытом окне «Заказы наперёд» (их просят только оттуда). */
+    static void openSettings(final SettingsPayloads.Data data)
+    {
+        try
+        {
+            if (Minecraft.getInstance().screen instanceof BOScreen screen && screen.getWindow() instanceof WhyWindow window)
+            {
+                window.showSettings(data);
+            }
+        }
+        catch (final RuntimeException | LinkageError e)
+        {
+            CraftersAhead.LOGGER.error("Could not open the Crafters Ahead settings window", e);
+        }
+    }
 }

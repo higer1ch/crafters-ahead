@@ -12,12 +12,19 @@
     <!-- Фон — бумажный лист строителя из MineColonies -->
     <image source="minecolonies:textures/gui/builderhut/builder_paper_sketch.png" size="100% 100%"/>
 
+    <!-- Страница заказов. Шестерёнка прячет её и показывает страницу «Настройки» (settings.xml, код подгружает её
+         в это же окно) — окно не закрывается и не открывается заново, поэтому не мигает -->
+    <view id="main_page" size="100% 100%">
+
     <!-- Плашка-лента под заголовком — как под именем строителя в окне его ресурсов -->
-    <image source="minecolonies:textures/gui/builderhut/builder_sketch_left.png" size="6 15" pos="40 6"/>
-    <image source="minecolonies:textures/gui/builderhut/builder_sketch_center.png" size="164 15" pos="46 6"/>
-    <image source="minecolonies:textures/gui/builderhut/builder_sketch_right.png" size="6 15" pos="210 6"/>
+    <!-- Лента заголовка короче листа на 50 px с каждой стороны: по бокам место для иконок «назад» и «настройки» -->
+    <image source="minecolonies:textures/gui/builderhut/builder_sketch_left.png" size="6 15" pos="50 6"/>
+    <image source="minecolonies:textures/gui/builderhut/builder_sketch_center.png" size="144 15" pos="56 6"/>
+    <image source="minecolonies:textures/gui/builderhut/builder_sketch_right.png" size="6 15" pos="200 6"/>
     <!-- Текст заголовка задаёт код (надписи $(...) BlockUI переводит один раз и не меняет при смене языка) -->
-    <text id="title" size="100% 11" pos="0 9" color="blue" textalign="MIDDLE"/>
+    <text id="title" size="144 11" pos="56 9" color="blue" textalign="MIDDLE"/>
+
+
 
     <!-- Строка автоматики для обычного игрока — просто текст -->
     <text id="auto" size="100% 11" pos="0 25" color="black" textalign="MIDDLE"/>
@@ -58,4 +65,13 @@
                     source="craftersahead:textures/gui/transparent.png"/>
         </box>
     </list>
+
+    <!-- Кнопка — последней: в BlockUI клик достаётся верхнему элементу, а тексты на всю ширину листа
+         (заголовок, строка под ним) иначе перекрывали бы её и «съедали» нажатие -->
+    <!-- Шестерёнка в правом верхнем углу листа, прямо на бумаге (без рамки кнопки) — страница «Настройки».
+         Видимая бумага — примерно x 11..244, y от 8 (текстура растянута), отсюда отступ 5–6 px от краёв.
+         Видят все, менять может оператор. При наведении код подменяет картинку на синюю -->
+    <button id="settings" size="15 15" pos="225 11"
+            source="craftersahead:textures/gui/icon_settings.png"/>
+    </view>
 </window>

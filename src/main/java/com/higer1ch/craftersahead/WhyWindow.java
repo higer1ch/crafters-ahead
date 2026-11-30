@@ -1,5 +1,6 @@
 package com.higer1ch.craftersahead;
 
+import com.ldtteam.blockui.Loader;
 import com.ldtteam.blockui.Pane;
 import com.ldtteam.blockui.controls.Button;
 import com.ldtteam.blockui.controls.ButtonImage;
@@ -8,6 +9,7 @@ import com.ldtteam.blockui.controls.Text;
 import com.ldtteam.blockui.views.BOWindow;
 import com.ldtteam.blockui.views.Box;
 import com.ldtteam.blockui.views.ScrollingList;
+import com.ldtteam.blockui.views.View;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -58,14 +60,26 @@ public final class WhyWindow extends BOWindow
     private final Text auto;
     private final ButtonImage autoToggle;
     private final Pane autoRibbon;
+    /** Страница заказов (всё, кроме фона) и страница «Настройки» (подгружается при первом открытии). */
+    private final Pane mainPage;
+    private Pane settingsRoot;
+    private SettingsPage settingsPage;
 
     public WhyWindow(final WhyPayloads.Data data)
     {
         super(LAYOUT);
+        mainPage = findPaneByID("main_page");
         final Text title = findPaneOfTypeByID("title", Text.class);
         if (title != null)
         {
             title.setText(Component.translatable("craftersahead.gui.why.title"));
+        }
+        final ButtonImage settings = findPaneOfTypeByID("settings", ButtonImage.class);
+        if (settings != null)
+        {
+            settings.setImageHighlight(ResourceLocation.fromNamespaceAndPath(CraftersAhead.MOD_ID, "textures/gui/icon_settings_highlight.png"));
+            // Без подсказки: она оставалась висеть поверх страницы настроек после переключения
+            settings.setHandler(b -> PacketDistributor.sendToServer(new SettingsPayloads.Request()));
         }
         tabBuilds = findPaneOfTypeByID("tab_builds", ButtonImage.class);
         tabOrders = findPaneOfTypeByID("tab_orders", ButtonImage.class);
@@ -114,6 +128,48 @@ public final class WhyWindow extends BOWindow
             }
         });
         update(data);
+    }
+
+    /**
+     * Сервер прислал настройки — показать страницу «Настройки» вместо заказов (или обновить её, если уже открыта).
+     * Окно при этом не закрывается, поэтому ничего не мигает.
+     */
+    void showSettings(final SettingsPayloads.Data settings)
+    {
+        if (settingsPage == null)
+        {
+            // Не прямо в окно: если родитель — само окно, BlockUI кладёт элементы settings.xml прямо в него
+            // и возвращает само окно, и спрятать страницу целиком потом нельзя. Поэтому — в свой контейнер на весь лист
+            final View holder = new View();
+            holder.setSize(getWidth(), getHeight());
+            holder.setPosition(0, 0);
+            addChild(holder);
+            settingsRoot = Loader.createFromXMLFile(SettingsPage.LAYOUT, holder);
+            settingsPage = new SettingsPage(settingsRoot, settings, this::showOrders);
+        }
+        else
+        {
+            settingsPage.update(settings);
+        }
+        settingsRoot.setVisible(true);
+        if (mainPage != null)
+        {
+            mainPage.setVisible(false);
+        }
+    }
+
+    /** Стрелка «назад» в настройках: вернуть страницу заказов и попросить свежие данные (настройки могли их изменить). */
+    private void showOrders()
+    {
+        if (settingsRoot != null)
+        {
+            settingsRoot.setVisible(false);
+        }
+        if (mainPage != null)
+        {
+            mainPage.setVisible(true);
+        }
+        PacketDistributor.sendToServer(new WhyPayloads.Request(true));
     }
 
     /**

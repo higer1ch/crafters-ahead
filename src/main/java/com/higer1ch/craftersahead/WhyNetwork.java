@@ -37,8 +37,9 @@ public final class WhyNetwork
 
     public static void register(final RegisterPayloadHandlersEvent event)
     {
-        // Версия сети: "2" — в ответе добавилась вкладка «Заказано». Клиент и сервер с разными версиями не соединятся
-        final PayloadRegistrar registrar = event.registrar("2");
+        // Версия сети: "3" — окно «Настройки» (0.4.0); "2" — вкладки (0.3.0). Клиент и сервер с разными версиями не соединятся
+        final PayloadRegistrar registrar = event.registrar("3");
+        SettingsNetwork.register(registrar);
         registrar.playToServer(WhyPayloads.Request.TYPE, WhyPayloads.Request.CODEC, WhyNetwork::onRequest);
         registrar.playToServer(WhyPayloads.SetAuto.TYPE, WhyPayloads.SetAuto.CODEC, WhyNetwork::onSetAuto);
         registrar.playToServer(WhyPayloads.Blacklist.TYPE, WhyPayloads.Blacklist.CODEC, WhyNetwork::onBlacklist);

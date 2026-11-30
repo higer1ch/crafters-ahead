@@ -1,0 +1,48 @@
+<!--
+  Страница «Настройки» (Crafters Ahead). Окно «Заказы наперёд» подгружает её к себе и показывает вместо списка
+  заказов (id тут другие — settings_title, settings_rows, — чтобы не путаться с id самого окна).
+  Все тексты задаёт код (надписи $(...) BlockUI переводит один раз и не меняет при смене языка).
+  Строку списка (<box>) код заполняет сам:
+    у заголовка группы — только "group" (плашка ▾/▸, клик сворачивает),
+    у числа — "label", "minus", "value", "plus" (кнопки «−»/«+» — только оператору),
+    у переключателя — "label" и "toggle" (оператору) или "value" (остальным).
+-->
+<window xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" size="256 244"
+        xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/ldtteam/BlockUI/version/main/src/main/resources/assets/blockui/gui/block_ui.xsd">
+
+    <image source="minecolonies:textures/gui/builderhut/builder_paper_sketch.png" size="100% 100%"/>
+
+
+
+    <!-- Лента заголовка короче листа на 50 px с каждой стороны: по бокам место для иконок «назад» и «настройки» -->
+    <image source="minecolonies:textures/gui/builderhut/builder_sketch_left.png" size="6 15" pos="50 6"/>
+    <image source="minecolonies:textures/gui/builderhut/builder_sketch_center.png" size="144 15" pos="56 6"/>
+    <image source="minecolonies:textures/gui/builderhut/builder_sketch_right.png" size="6 15" pos="200 6"/>
+    <text id="settings_title" size="144 11" pos="56 9" color="blue" textalign="MIDDLE"/>
+
+    <!-- Подсказка: оператору — про Shift, остальным — что менять может только оператор -->
+    <text id="hint" size="100% 11" pos="0 25" color="black" textalign="MIDDLE"/>
+
+    <list id="settings_rows" size="226 192" pos="15 40">
+        <box size="100% 20" linewidth="0">
+            <!-- Заголовок группы — плашка-кнопка строителя во всю ширину (клик сворачивает/разворачивает) -->
+            <button id="group" size="216 18" pos="0 1" textalign="MIDDLE_LEFT"
+                    source="minecolonies:textures/gui/builderhut/builder_button_large.png"/>
+            <text id="label" size="142 11" pos="4 5" color="black" textalign="MIDDLE_LEFT"/>
+            <button id="minus" size="14 15" pos="146 2" textalign="MIDDLE"
+                    source="minecolonies:textures/gui/builderhut/builder_button_mini.png"/>
+            <text id="value" size="44 11" pos="160 5" color="black" textalign="MIDDLE"/>
+            <button id="plus" size="14 15" pos="204 2" textalign="MIDDLE"
+                    source="minecolonies:textures/gui/builderhut/builder_button_mini.png"/>
+            <button id="toggle" size="44 16" pos="164 2" textalign="MIDDLE"
+                    source="minecolonies:textures/gui/builderhut/builder_button_quite_small.png"/>
+        </box>
+    </list>
+
+    <!-- Кнопка — последней: в BlockUI клик достаётся верхнему элементу, а тексты на всю ширину листа
+         (заголовок, строка под ним) иначе перекрывали бы её и «съедали» нажатие -->
+    <!-- Стрелка «назад» к «Заказам наперёд» — в левом верхнем углу листа, зеркально шестерёнке на той странице.
+         Картинка 17×15 с прозрачными полями вокруг стрелки 11×7: так по кнопке легко попасть -->
+    <button id="back" size="17 15" pos="14 11"
+            source="craftersahead:textures/gui/icon_back.png"/>
+</window>
