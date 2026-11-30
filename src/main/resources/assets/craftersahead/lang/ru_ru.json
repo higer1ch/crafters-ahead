@@ -141,5 +141,10 @@
   "craftersahead.gui.orders.entry": "%s§8 · %s мин назад%s",
   "craftersahead.gui.orders.nobody": "§8ещё никто не взял",
   "craftersahead.gui.why.auto_off_short": "Автоматика: §4выключена",
-  "craftersahead.gui.why.no_permission": "Менять настройки может только оператор"
+  "craftersahead.gui.why.no_permission": "Менять настройки может только оператор",
+  "craftersahead.gui.why.tab_blacklist": "Исключения (%s)",
+  "craftersahead.gui.blacklist.add": " + Добавить предмет из руки",
+  "craftersahead.gui.blacklist.tag": "§7тег: все предметы с ним",
+  "craftersahead.gui.blacklist.empty": "Список пуст: мод может заказывать что угодно",
+  "craftersahead.gui.blacklist.hand_empty": "Возьми предмет в главную руку"
 }

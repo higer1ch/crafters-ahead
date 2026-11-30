@@ -19,6 +19,10 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import java.util.UUID;
 import java.util.List;
 
@@ -37,6 +41,7 @@ public final class WhyNetwork
         final PayloadRegistrar registrar = event.registrar("2");
         registrar.playToServer(WhyPayloads.Request.TYPE, WhyPayloads.Request.CODEC, WhyNetwork::onRequest);
         registrar.playToServer(WhyPayloads.SetAuto.TYPE, WhyPayloads.SetAuto.CODEC, WhyNetwork::onSetAuto);
+        registrar.playToServer(WhyPayloads.Blacklist.TYPE, WhyPayloads.Blacklist.CODEC, WhyNetwork::onBlacklist);
         // Обработчик ответа — на клиенте. Класс окна загружается только когда пакет реально пришёл,
         // а приходит он только клиенту, так что выделенному серверу клиентские классы не нужны.
         registrar.playToClient(WhyPayloads.Data.TYPE, WhyPayloads.Data.CODEC, (data, ctx) -> CraftersAheadClient.openWhy(data));
@@ -101,6 +106,108 @@ public final class WhyNetwork
         }
     }
 
+    /**
+     * «Исключения» из окна: только оператору (как /craftersahead blacklist add|remove).
+     * Добавляется то, что у игрока в главной руке, — это смотрит сервер, клиенту не верим.
+     */
+    private static void onBlacklist(final WhyPayloads.Blacklist request, final IPayloadContext ctx)
+    {
+        if (!(ctx.player() instanceof ServerPlayer player))
+        {
+            return;
+        }
+        if (!ShowCommand.isOp(player))
+        {
+            player.displayClientMessage(Component.translatable("craftersahead.gui.why.no_permission"), true);
+            return;
+        }
+        try
+        {
+            if (!Config.SPEC.isLoaded())
+            {
+                player.displayClientMessage(ShowCommand.t("config_not_loaded"), true);
+                return;
+            }
+            final String entry;
+            if (request.add())
+            {
+                final ItemStack hand = player.getMainHandItem();
+                if (hand.isEmpty())
+                {
+                    player.displayClientMessage(Component.translatable("craftersahead.gui.blacklist.hand_empty"), true);
+                    return;
+                }
+                entry = BuiltInRegistries.ITEM.getKey(hand.getItem()).toString();
+            }
+            else
+            {
+                entry = request.entry();
+            }
+            final List<String> list = new ArrayList<>(Config.blacklist());
+            final boolean changed = request.add() ? !list.contains(entry) && list.add(entry) : list.remove(entry);
+            // В строке над хотбаром — название предмета на языке игрока, а не id (у тега названия нет — пишем сам тег)
+            final Component shown = displayName(entry);
+            if (!changed)
+            {
+                player.displayClientMessage(ShowCommand.t(request.add() ? "blacklist.already" : "blacklist.missing", shown), true);
+                return;
+            }
+            Config.BLACKLIST.set(list);
+            Config.BLACKLIST.save();
+            player.displayClientMessage(ShowCommand.t(request.add() ? "blacklist.added" : "blacklist.removed", shown), true);
+            ctx.reply(collect(player));
+        }
+        catch (final RuntimeException e)
+        {
+            CraftersAhead.LOGGER.error("Could not change the blacklist from the Crafters Ahead window", e);
+            player.displayClientMessage(Component.translatable("craftersahead.gui.why.error"), true);
+        }
+    }
+
+    /** Название записи для сообщения: у предмета — его имя (переводится на клиенте), у тега и неизвестного id — как есть. */
+    private static Component displayName(final String entry)
+    {
+        final ResourceLocation id = entry.startsWith("#") ? null : ResourceLocation.tryParse(entry);
+        return id == null
+            ? Component.literal(entry)
+            : BuiltInRegistries.ITEM.getOptional(id).map(item -> (Component) item.getDescription()).orElse(Component.literal(entry));
+    }
+
+    /** Вкладка «Исключения»: каждая запись чёрного списка с иконкой (у тега — первый его предмет). */
+    private static List<WhyPayloads.Row> collectBlacklist()
+    {
+        final List<WhyPayloads.Row> rows = new ArrayList<>();
+        for (final String entry : Config.blacklist())
+        {
+            ItemStack icon = ItemStack.EMPTY;
+            if (entry.startsWith("#"))
+            {
+                final ResourceLocation tag = ResourceLocation.tryParse(entry.substring(1));
+                if (tag != null)
+                {
+                    icon = BuiltInRegistries.ITEM.getTag(TagKey.create(Registries.ITEM, tag))
+                        .flatMap(set -> set.stream().findFirst())
+                        .map(holder -> new ItemStack(holder.value()))
+                        .orElse(ItemStack.EMPTY);
+                }
+            }
+            else
+            {
+                final ResourceLocation id = ResourceLocation.tryParse(entry);
+                if (id != null)
+                {
+                    icon = BuiltInRegistries.ITEM.getOptional(id).map(ItemStack::new).orElse(ItemStack.EMPTY);
+                }
+            }
+            rows.add(WhyPayloads.Row.entry(icon, entry));
+        }
+        if (rows.isEmpty())
+        {
+            rows.add(WhyPayloads.Row.note(Component.translatable("craftersahead.gui.blacklist.empty")));
+        }
+        return rows;
+    }
+
     /** Когда игрок последний раз запрашивал окно (игровое время), чтобы не чаще раза в секунду. */
     private static final Map<UUID, Long> LAST_REQUEST = new HashMap<>();
 
@@ -121,7 +228,7 @@ public final class WhyNetwork
         if (colony == null)
         {
             rows.add(WhyPayloads.Row.note(ShowCommand.t("not_in_colony")));
-            return new WhyPayloads.Data(AheadRequester.isAutoEnabled(), ShowCommand.isOp(player), rows, rows);
+            return new WhyPayloads.Data(AheadRequester.isAutoEnabled(), ShowCommand.isOp(player), rows, rows, collectBlacklist());
         }
         // Сначала строители, для которых мод работает, потом выключенные (например, шахты при mines off)
         final List<AbstractBuildingStructureBuilder> builders = new ArrayList<>();
@@ -156,7 +263,8 @@ public final class WhyNetwork
         {
             rows.add(WhyPayloads.Row.note(ShowCommand.t("no_orders")));
         }
-        return new WhyPayloads.Data(AheadRequester.isAutoEnabled(), ShowCommand.isOp(player), limit(rows), limit(collectOrders(colony)));
+        return new WhyPayloads.Data(AheadRequester.isAutoEnabled(), ShowCommand.isOp(player), limit(rows), limit(collectOrders(colony)),
+            limit(collectBlacklist()));
     }
 
     /** Вкладка «Заказано»: активные заказы мода (как /craftersahead list), сгруппированные по строителям. */

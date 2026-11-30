@@ -141,5 +141,10 @@
   "craftersahead.gui.orders.entry": "%s§8 · %s min ago%s",
   "craftersahead.gui.orders.nobody": "§8not picked up yet",
   "craftersahead.gui.why.auto_off_short": "Automation: §4off",
-  "craftersahead.gui.why.no_permission": "Only an operator can change settings"
+  "craftersahead.gui.why.no_permission": "Only an operator can change settings",
+  "craftersahead.gui.why.tab_blacklist": "Excluded (%s)",
+  "craftersahead.gui.blacklist.add": " + Add the item in your hand",
+  "craftersahead.gui.blacklist.tag": "§7tag: every item in it",
+  "craftersahead.gui.blacklist.empty": "The list is empty: the mod may order anything",
+  "craftersahead.gui.blacklist.hand_empty": "Hold an item in your main hand"
 }

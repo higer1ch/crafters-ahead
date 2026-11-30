@@ -29,12 +29,21 @@ public final class WhyWindow extends BOWindow
     /** Какие строители свёрнуты (вкладка + текст заголовка) — помним, пока игра запущена. */
     private static final Set<String> COLLAPSED = new HashSet<>();
 
-    private static final ResourceLocation TAB = ResourceLocation.fromNamespaceAndPath("minecolonies", "textures/gui/builderhut/builder_button_medium.png");
-    /** Неактивная вкладка: светлая и серая кнопки MineColonies пополам (серая целиком слишком тёмная на бумаге). */
+    /** Вкладка — кнопка MineColonies builder_button_medium, суженная до 72 px (вырезана середина, рамка цела). */
+    private static final ResourceLocation TAB = ResourceLocation.fromNamespaceAndPath(CraftersAhead.MOD_ID, "textures/gui/tab.png");
+    /** Неактивная вкладка: то же, светлая и серая кнопки пополам (серая целиком слишком тёмная на бумаге). */
     private static final ResourceLocation TAB_INACTIVE = ResourceLocation.fromNamespaceAndPath(CraftersAhead.MOD_ID, "textures/gui/tab_inactive.png");
 
-    /** Открытая вкладка: false — «Стройки», true — «Заказано». Помним до выхода из игры. */
-    private static boolean ordersTab = false;
+    private static final int TAB_BUILDS = 0;
+    private static final int TAB_ORDERS = 1;
+    private static final int TAB_BLACKLIST = 2;
+
+    /** Открытая вкладка (TAB_BUILDS / TAB_ORDERS / TAB_BLACKLIST). Помним до выхода из игры. */
+    private static int tab = TAB_BUILDS;
+
+    /** Строка-кнопка «+ Добавить предмет из руки» вверху «Исключений» (только оператору). */
+    private static final WhyPayloads.Row ADD_ROW =
+        new WhyPayloads.Row(WhyPayloads.Kind.ADD, net.minecraft.world.item.ItemStack.EMPTY, 0, Component.empty());
 
     /** Последние данные с сервера (после кнопки автоматики приходят новые — см. {@link #update}). */
     private WhyPayloads.Data data;
@@ -45,6 +54,7 @@ public final class WhyWindow extends BOWindow
     private final ScrollingList list;
     private final ButtonImage tabBuilds;
     private final ButtonImage tabOrders;
+    private final ButtonImage tabBlacklist;
     private final Text auto;
     private final ButtonImage autoToggle;
     private final Pane autoRibbon;
@@ -59,14 +69,19 @@ public final class WhyWindow extends BOWindow
         }
         tabBuilds = findPaneOfTypeByID("tab_builds", ButtonImage.class);
         tabOrders = findPaneOfTypeByID("tab_orders", ButtonImage.class);
+        tabBlacklist = findPaneOfTypeByID("tab_blacklist", ButtonImage.class);
         if (tabBuilds != null)
         {
             tabBuilds.setText(Component.translatable("craftersahead.gui.why.tab_builds"));
-            tabBuilds.setHandler(b -> switchTab(false));
+            tabBuilds.setHandler(b -> switchTab(TAB_BUILDS));
         }
         if (tabOrders != null)
         {
-            tabOrders.setHandler(b -> switchTab(true));
+            tabOrders.setHandler(b -> switchTab(TAB_ORDERS));
+        }
+        if (tabBlacklist != null)
+        {
+            tabBlacklist.setHandler(b -> switchTab(TAB_BLACKLIST));
         }
         styleTabs();
         auto = findPaneOfTypeByID("auto", Text.class);
@@ -108,11 +123,16 @@ public final class WhyWindow extends BOWindow
     void update(final WhyPayloads.Data newData)
     {
         this.data = newData;
-        this.rows = ordersTab ? newData.orders() : newData.rows();
+        this.rows = rowsFor(tab);
         if (tabOrders != null)
         {
             final long orderCount = newData.orders().stream().filter(r -> r.kind() == WhyPayloads.Kind.ITEM).count();
             tabOrders.setText(Component.translatable("craftersahead.gui.why.tab_orders", orderCount));
+        }
+        if (tabBlacklist != null)
+        {
+            final long entries = newData.blacklist().stream().filter(r -> r.kind() == WhyPayloads.Kind.ENTRY).count();
+            tabBlacklist.setText(Component.translatable("craftersahead.gui.why.tab_blacklist", entries));
         }
         // Строка автоматики: обычному игроку — текст, оператору — лента с кнопкой (клик переключает).
         // «включена» зелёным, «выключена» красным — цвет задан в lang-файле (§2 / §4)
@@ -137,14 +157,24 @@ public final class WhyWindow extends BOWindow
         list.refreshElementPanes();
     }
 
-    private void switchTab(final boolean orders)
+    private List<WhyPayloads.Row> rowsFor(final int which)
     {
-        if (ordersTab == orders)
+        return switch (which)
+        {
+            case TAB_ORDERS -> data.orders();
+            case TAB_BLACKLIST -> data.blacklist();
+            default -> data.rows();
+        };
+    }
+
+    private void switchTab(final int which)
+    {
+        if (tab == which)
         {
             return;
         }
-        ordersTab = orders;
-        rows = orders ? data.orders() : data.rows();
+        tab = which;
+        rows = rowsFor(which);
         styleTabs();
         rebuildVisible();
         list.refreshElementPanes();
@@ -154,8 +184,9 @@ public final class WhyWindow extends BOWindow
     /** Открытая вкладка — светлая кнопка с синим текстом, другая — приглушённая с тёмно-серым. */
     private void styleTabs()
     {
-        styleTab(tabBuilds, !ordersTab);
-        styleTab(tabOrders, ordersTab);
+        styleTab(tabBuilds, tab == TAB_BUILDS);
+        styleTab(tabOrders, tab == TAB_ORDERS);
+        styleTab(tabBlacklist, tab == TAB_BLACKLIST);
     }
 
     private static void styleTab(final ButtonImage tab, final boolean active)
@@ -173,6 +204,10 @@ public final class WhyWindow extends BOWindow
     private void rebuildVisible()
     {
         visible.clear();
+        if (tab == TAB_BLACKLIST && data.canEdit())
+        {
+            visible.add(ADD_ROW);
+        }
         boolean hide = false;
         for (final WhyPayloads.Row row : rows)
         {
@@ -190,7 +225,7 @@ public final class WhyWindow extends BOWindow
 
     private static String key(final WhyPayloads.Row header)
     {
-        return (ordersTab ? "orders|" : "builds|") + header.text().getString();
+        return tab + "|" + header.text().getString();
     }
 
     /** Сколько строк (предметов и пояснений) у строителя под этим заголовком. */
@@ -234,8 +269,9 @@ public final class WhyWindow extends BOWindow
         final ItemIcon icon = rowPane.findPaneOfTypeByID("icon", ItemIcon.class);
         final Text name = rowPane.findPaneOfTypeByID("name", Text.class);
         final Text verdict = rowPane.findPaneOfTypeByID("verdict", Text.class);
+        final Button remove = rowPane.findPaneOfTypeByID("remove", Button.class);
 
-        if (toggle == null || note == null || icon == null || name == null || verdict == null)
+        if (toggle == null || note == null || icon == null || name == null || verdict == null || remove == null)
         {
             return; // разметка (why.xml) не совпала с кодом — лучше пустая строка, чем падение
         }
@@ -245,15 +281,17 @@ public final class WhyWindow extends BOWindow
         // Лёгкое разделение: бледная тонкая рамка у предметов и пояснений, у плашек строителей — без рамки
         if (rowPane instanceof Box box)
         {
-            box.setLineWidth(kind == WhyPayloads.Kind.BUILDER ? 0 : 1);
+            box.setLineWidth(kind == WhyPayloads.Kind.BUILDER || kind == WhyPayloads.Kind.ADD ? 0 : 1);
             box.setColor(0xDA, 0xCD, 0xAF);
         }
 
-        toggle.setVisible(kind == WhyPayloads.Kind.BUILDER);
+        final boolean itemLike = kind == WhyPayloads.Kind.ITEM || kind == WhyPayloads.Kind.ENTRY;
+        toggle.setVisible(kind == WhyPayloads.Kind.BUILDER || kind == WhyPayloads.Kind.ADD);
         note.setVisible(kind == WhyPayloads.Kind.NOTE);
-        icon.setVisible(kind == WhyPayloads.Kind.ITEM);
-        name.setVisible(kind == WhyPayloads.Kind.ITEM);
-        verdict.setVisible(kind == WhyPayloads.Kind.ITEM);
+        icon.setVisible(itemLike);
+        name.setVisible(itemLike);
+        verdict.setVisible(itemLike);
+        remove.setVisible(kind == WhyPayloads.Kind.ENTRY && data.canEdit());
 
         switch (kind)
         {
@@ -272,6 +310,27 @@ public final class WhyWindow extends BOWindow
                 icon.setItem(row.stack());
                 name.setText(Component.literal(row.amount() + " × ").append(row.stack().getHoverName()));
                 verdict.setText(onPaper(row.text()));
+            }
+            case ADD ->
+            {
+                // Та же плашка, что у строителя, но действие: добавить в «Исключения» предмет из главной руки
+                toggle.setText(Component.translatable("craftersahead.gui.blacklist.add"));
+                toggle.setColors(0xFF2F6F1F, 0xFF1F3F9F, 0xFF7F7F7F);
+                toggle.setHandler(b -> PacketDistributor.sendToServer(new WhyPayloads.Blacklist(true, "")));
+            }
+            case ENTRY ->
+            {
+                // text — сама запись: "minecraft:diamond" или тег "#c:gems"
+                final String entry = row.text().getString();
+                final boolean isTag = entry.startsWith("#");
+                icon.setItem(row.stack());
+                name.setText(isTag || row.stack().isEmpty() ? Component.literal(entry) : row.stack().getHoverName().copy());
+                verdict.setText(isTag
+                    ? onPaper(Component.translatable("craftersahead.gui.blacklist.tag"))
+                    : Component.literal("§8" + entry));
+                remove.setText(Component.literal("✕"));
+                remove.setColors(0xFFAA0000, 0xFFFF3333, 0xFF7F7F7F);
+                remove.setHandler(b -> PacketDistributor.sendToServer(new WhyPayloads.Blacklist(false, entry)));
             }
         }
     }

@@ -50,6 +50,26 @@ public final class WhyPayloads
         }
     }
 
+    /**
+     * Клиент → сервер: изменить «Исключения» (чёрный список). add — добавить предмет из главной руки
+     * (что в руке, сервер смотрит сам, entry не используется), иначе — убрать запись entry.
+     * Сервер сам проверяет, что игрок — оператор.
+     */
+    public record Blacklist(boolean add, String entry) implements CustomPacketPayload
+    {
+        public static final Type<Blacklist> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(CraftersAhead.MOD_ID, "blacklist"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Blacklist> CODEC = StreamCodec.composite(
+            ByteBufCodecs.BOOL, Blacklist::add,
+            ByteBufCodecs.stringUtf8(256), Blacklist::entry,
+            Blacklist::new);
+
+        @Override
+        public Type<Blacklist> type()
+        {
+            return TYPE;
+        }
+    }
+
     /** Вид строки в окне. */
     public enum Kind
     {
@@ -58,7 +78,11 @@ public final class WhyPayloads
         /** Причина для всего строителя или общее сообщение (нет колонии, нет заказов…). */
         NOTE,
         /** Вердикт по одному предмету: иконка, количество, текст. */
-        ITEM
+        ITEM,
+        /** Запись из «Исключений»: иконка (у тега — первый предмет тега или пусто), text — сама запись ("minecraft:diamond" / "#c:gems"). */
+        ENTRY,
+        /** Только на клиенте, с сервера не приходит: плашка-кнопка «+ Добавить предмет из руки». */
+        ADD
     }
 
     /** Одна строка окна. stack и amount есть только у ITEM. */
@@ -85,14 +109,21 @@ public final class WhyPayloads
         {
             return new Row(Kind.ITEM, stack.copyWithCount(1), amount, text);
         }
+
+        public static Row entry(final ItemStack stack, final String entry)
+        {
+            return new Row(Kind.ENTRY, stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1), 0, Component.literal(entry));
+        }
     }
 
     /**
      * Сервер → клиент: включена ли автоматика и строки для двух вкладок окна.
      * rows — вкладка «Стройки» (как /craftersahead why), orders — вкладка «Заказано» (как /craftersahead list).
      * В orders количество активных заказов — число строк ITEM. canEdit — игрок оператор (видит кнопки настроек).
+     * blacklist — вкладка «Исключения»: строки ENTRY (или одна NOTE, если список пуст).
      */
-    public record Data(boolean autoEnabled, boolean canEdit, List<Row> rows, List<Row> orders) implements CustomPacketPayload
+    public record Data(boolean autoEnabled, boolean canEdit, List<Row> rows, List<Row> orders, List<Row> blacklist)
+        implements CustomPacketPayload
     {
         public static final Type<Data> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(CraftersAhead.MOD_ID, "why_data"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Data> CODEC = StreamCodec.composite(
@@ -100,6 +131,7 @@ public final class WhyPayloads
             ByteBufCodecs.BOOL, Data::canEdit,
             Row.CODEC.apply(ByteBufCodecs.list()), Data::rows,
             Row.CODEC.apply(ByteBufCodecs.list()), Data::orders,
+            Row.CODEC.apply(ByteBufCodecs.list()), Data::blacklist,
             Data::new);
 
         @Override

@@ -31,12 +31,15 @@
                 source="craftersahead:textures/gui/transparent.png"/>
     </view>
 
-    <!-- Вкладки: «Стройки» (что нужно строителям и почему) и «Заказано» (активные заказы мода).
-         Картинку и цвет текста (синий — открытая, серый — другая) код меняет сам -->
-    <button id="tab_builds" size="86 17" pos="40 41" textalign="MIDDLE"
-            source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
-    <button id="tab_orders" size="86 17" pos="130 41" textalign="MIDDLE"
-            source="minecolonies:textures/gui/builderhut/builder_button_medium.png"/>
+    <!-- Вкладки: «Стройки» (что нужно строителям и почему), «Заказано» (активные заказы мода),
+         «Исключения» (что мод не заказывает). Картинку и цвет текста (синий — открытая, серый — другая) код меняет сам.
+         Текст чуть мельче (textscale), чтобы «Исключения (16)» влезало в 72 px; вкладки ровно по ширине списка (17…239) -->
+    <button id="tab_builds" size="72 17" pos="17 41" textalign="MIDDLE" textscale="0.8"
+            source="craftersahead:textures/gui/tab.png"/>
+    <button id="tab_orders" size="72 17" pos="92 41" textalign="MIDDLE" textscale="0.8"
+            source="craftersahead:textures/gui/tab.png"/>
+    <button id="tab_blacklist" size="72 17" pos="167 41" textalign="MIDDLE" textscale="0.8"
+            source="craftersahead:textures/gui/tab.png"/>
 
     <list id="rows" size="226 171" pos="15 61">
         <!-- Рамок у строк нет: строителей отделяют плашки -->
@@ -50,6 +53,9 @@
             <itemicon id="icon" size="16 16" pos="3 7"/>
             <text id="name" size="190 9" pos="23 3" color="black"/>
             <text id="verdict" size="190 17" pos="23 12" color="black"/>
+            <!-- Крестик «убрать из Исключений» — только у записей списка и только оператору -->
+            <button id="remove" size="12 12" pos="200 9" textalign="MIDDLE"
+                    source="craftersahead:textures/gui/transparent.png"/>
         </box>
     </list>
 </window>
