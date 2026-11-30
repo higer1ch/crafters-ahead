@@ -1,0 +1,63 @@
+name: Release
+
+# Push a tag like v0.5.0 -> build, then upload the jar to CurseForge and create a GitHub release.
+# Needs: repository secret CURSEFORGE_TOKEN, and changelog/<version>.md in the tagged commit.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write   # to create the GitHub release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      CURSEFORGE_ID: '1835421'   # CurseForge Project ID
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check tag, version and changelog
+        id: meta
+        run: |
+          version=$(grep '^mod_version=' gradle.properties | cut -d= -f2 | tr -d '\r')
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "$version" != "$tag" ]; then
+            echo "::error::Tag v$tag does not match mod_version=$version in gradle.properties"; exit 1
+          fi
+          if [ ! -s "changelog/$version.md" ]; then
+            echo "::error::changelog/$version.md is missing or empty"; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build with Gradle
+        run: ./gradlew build
+
+      - name: Publish to CurseForge and GitHub
+        uses: Kira-NT/mc-publish@c23376546a97f5ba7984e94445da359459b14419 # v3.3.2
+        with:
+          curseforge-id: ${{ env.CURSEFORGE_ID }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          files: build/libs/craftersahead-${{ steps.meta.outputs.version }}.jar
+          name: Crafters Ahead ${{ steps.meta.outputs.version }}
+          version: ${{ steps.meta.outputs.version }}
+          version-type: beta
+          changelog-file: changelog/${{ steps.meta.outputs.version }}.md
+          loaders: neoforge
+          game-versions: 1.21.1
+          java: 21
+          environment: both
+          dependencies: |
+            minecolonies(required)
+          fail-mode: fail

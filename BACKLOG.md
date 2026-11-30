@@ -6,7 +6,7 @@ Things planned or postponed. Nothing here is urgent. Released: v0.4.0 (tested in
 - [ ] Window: a second click on "+" before the server answers is applied twice — ignore clicks until the reply arrives.
 - [ ] Rate limit for `settings_request` (the "Why" window request already has one).
 - [ ] Clean up `LAST_REQUEST` entries when a player leaves.
-- [ ] `CHANGELOG.md` in the repository (changelogs for CurseForge live only in the local `publish/` folder now).
+- [x] Changelogs in the repository: `changelog/<version>.md` (from 0.3.0).
 
 - [x] `OurRequests.restore`: a saved entry with `count` 0 came back as an active order (empty check ran before `setCount`). Fixed, covered by `OurRequestsTest.restoreIgnoresZeroCount`.
 
@@ -18,7 +18,7 @@ Things planned or postponed. Nothing here is urgent. Released: v0.4.0 (tested in
 - [ ] Decide: can the mod work as server-only (clients without it)?
 
 ## Process
-- [ ] GitHub Action: upload the jar to CurseForge automatically on a tag.
+- [x] GitHub Action `release.yml`: a `v*` tag uploads the jar to CurseForge and creates a GitHub release (needs `changelog/<version>.md`).
 
 ## Later
 - [ ] Version 1.0.
