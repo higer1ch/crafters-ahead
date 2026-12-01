@@ -27,6 +27,7 @@ Things planned or postponed. Nothing here is urgent. Released: v0.4.0 (tested in
 - [ ] Make the rest testable by extracting pure functions: `onCooldown`, `missingCount`, builder queue order (`AheadRequester`); `isTimedOut(now, created, timeout)` (`OurRequests.cancelTimedOut`); `clampNumber(key, value)` (`SettingsNetwork.onSet`); `/craftersahead config` bounds as constants in `Config`.
 - [ ] GameTest on a headless server — first check whether a MineColonies colony can be set up there at all.
 - [ ] `BenchTracker` (benchmark, off by default since 0.4.0) — move out of the release jar.
+- [ ] Bench bug (01.12): bench state is not reset when you leave a world without finishing - the next world inherits samples (bench-v06-on-4 had 5289 samples for 2498 s). Reset on server stop.
 - [ ] Decide: can the mod work as server-only (clients without it)?
 
 ## Process

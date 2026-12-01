@@ -1,0 +1,18 @@
+run,mode,world,building,ticks,minutes,wait_samples,wait_ticks,wait_pct,our_requests,pre_deliveries,note
+1,off,bench-v05-off-1,Residence L1 (medieval spruce),61480,51.2,1768,35360,57.5,0,0,v0.5.0 dev; diseasemodifier=100
+1,on,bench-v05-on-1,Residence L1 (medieval spruce),54000,45.0,1651,33020,61.1,7,2,v0.5.0 dev; diseasemodifier=100
+2,off,bench-v05-off-2,Residence L1 (medieval spruce),45220,37.7,1086,21720,48.0,0,0,v0.5.0 dev; diseasemodifier=100
+2,on,bench-v05-on-2,Residence L1 (medieval spruce),43160,36.0,1017,20340,47.1,9,2,v0.5.0 dev; diseasemodifier=100
+3,off,bench-v05-off-3,Residence L1 (medieval spruce),44280,36.9,1060,21200,47.9,0,0,v0.5.0 dev; diseasemodifier=100
+3,on,bench-v05-on-3,Residence L1 (medieval spruce),50700,42.3,1238,24760,48.8,9,2,v0.5.0 dev; diseasemodifier=100
+4,off,bench-v05-off-4,Residence L1 (medieval spruce),64960,54.1,1895,37900,58.3,0,0,v0.5.0 dev; diseasemodifier=100
+4,on,bench-v05-on-4,Residence L1 (medieval spruce),55100,45.9,1628,32560,59.1,11,3,v0.5.0 dev; diseasemodifier=100
+5,off,bench-v05-off-5,Residence L1 (medieval spruce),57000,47.5,1542,30840,54.1,0,0,v0.5.0 dev; diseasemodifier=100
+5,on,bench-v05-on-5,Residence L1 (medieval spruce),64340,53.6,1674,33480,52.0,11,3,v0.5.0 dev; diseasemodifier=100
+1,on,bench-v06-on-1,Residence L1 (medieval spruce),44300,36.9,1086,21720,49.0,11,,v0.5.0 fix: craft first + delivery outside limit; diseasemodifier=100
+2,on,bench-v06-on-2,Residence L1 (medieval spruce),45560,38.0,1005,20100,44.1,11,,v0.5.0 fix: craft first + delivery outside limit; diseasemodifier=100
+x,on,bench-v06-on-3,Residence L1 (medieval spruce),,,,,,,,v0.5.0 fix; aborted: builder got sick
+4,on,bench-v06-on-4,Residence L1 (medieval spruce),49965,41.6,3562,71240,67.3,19,,v0.5.0 fix; wait/requests include leftover bench state from on-3 (bench not reset on world change) - minutes ok
+5,on,bench-v06-on-5,Residence L1 (medieval spruce),40820,34.0,889,17780,43.5,11,,v0.5.0 fix: craft first + delivery outside limit; diseasemodifier=100
+6,on,bench-v06-on-6,Residence L1 (medieval spruce),44420,37.0,1119,22380,50.4,12,,v0.5.0 fix: craft first + delivery outside limit; diseasemodifier=100
+7,on,bench-v06-on-7,Residence L1 (medieval spruce),42040,35.0,1021,20420,48.5,9,,v0.5.0 fix: craft first + delivery outside limit; diseasemodifier=100

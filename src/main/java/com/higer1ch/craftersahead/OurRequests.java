@@ -182,6 +182,24 @@ final class OurRequests
         return out;
     }
 
+    /**
+     * Сколько из наших запросов — доставки со склада (предмет, который в колонии никто не умеет крафтить).
+     * Признак тот же, по которому AheadRequester решает везти со склада, поэтому его не нужно сохранять отдельно.
+     */
+    static int countDeliveries(final IColony colony, final List<IToken<?>> tokens)
+    {
+        int n = 0;
+        for (final IToken<?> token : tokens)
+        {
+            final Requested info = CREATED.get(token);
+            if (info != null && ColonyCrafters.findCrafter(colony, info.stack(), false, false) == null)
+            {
+                n++;
+            }
+        }
+        return n;
+    }
+
     // ---------------------------------------------------------------- очистка и таймаут
 
     /** Убирает из списка запросы, которые уже выполнены, отменены или пропали из менеджера запросов. */

@@ -233,17 +233,26 @@ public final class AheadRequester
         {
             OurRequests.cancelTimedOut(colony, key, ours);
         }
-        if (ours.size() >= Config.maxActivePerBuilder())
+        // Заказы ремесленникам и доставки со склада считаем раздельно: доставка не должна занимать место крафта
+        // (иначе 116 брёвен со склада держат единственный слот, и крафт стартует позже)
+        final int deliveries = OurRequests.countDeliveries(colony, ours);
+        final int crafts = ours.size() - deliveries;
+        final boolean craftLimit = crafts >= Config.maxActivePerBuilder();
+        final boolean deliveryLimit = deliveries >= Config.maxActivePerBuilder();
+        if (craftLimit && (deliveryLimit || !Config.preDelivery()))
         {
             if (dry)
             {
-                reporter.builder(w("limit", ours.size(), Config.maxActivePerBuilder()));
+                reporter.builder(w("limit", crafts, Config.maxActivePerBuilder()));
             }
             else
             {
                 return null;
             }
         }
+        // Доставку создаём, только если в этом проходе не нашлось ничего для ремесленников
+        ItemStack deliveryStack = null;
+        int deliveryCount = 0;
         if (dry && builder.getNeededResources().isEmpty())
         {
             reporter.builder(w("empty"));
@@ -348,15 +357,19 @@ public final class AheadRequester
                 if (dry)
                 {
                     reporter.item(stack, res.getAmount(), w("would_deliver", count,
-                                                            ours.size() >= Config.maxActivePerBuilder() ? w("would_order_limit") : ""));
+                                                            deliveryLimit ? w("would_order_limit") : ""));
                     continue;
                 }
-                order(colony, worker, key, stack, count, now);
-                if (onlyFreeCrafter)
+                if (!deliveryLimit && deliveryStack == null)
                 {
-                    recent.add(new OurRequests.Requested(stack.copy(), now));
+                    deliveryStack = stack;
+                    deliveryCount = count;
                 }
-                return new Created(stack, count, null);
+                continue;
+            }
+            if (craftLimit && !dry)
+            {
+                continue;
             }
             final IBuilding crafter = onlyFreeCrafter ? ColonyCrafters.findCrafter(colony, stack, true) : anyCrafter;
             if (crafter == null)
@@ -399,7 +412,7 @@ public final class AheadRequester
             if (dry)
             {
                 reporter.item(stack, res.getAmount(), w("would_order", count, ColonyCrafters.crafterName(crafter),
-                                                        ours.size() >= Config.maxActivePerBuilder() ? w("would_order_limit") : ""));
+                                                        craftLimit ? w("would_order_limit") : ""));
                 continue;
             }
 
@@ -409,6 +422,15 @@ public final class AheadRequester
                 recent.add(new OurRequests.Requested(stack.copy(), now));
             }
             return new Created(stack, count, crafter);
+        }
+        if (deliveryStack != null)
+        {
+            order(colony, worker, key, deliveryStack, deliveryCount, now);
+            if (onlyFreeCrafter)
+            {
+                recent.add(new OurRequests.Requested(deliveryStack.copy(), now));
+            }
+            return new Created(deliveryStack, deliveryCount, null);
         }
         return null;
     }
