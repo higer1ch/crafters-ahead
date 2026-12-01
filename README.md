@@ -4,23 +4,26 @@ An addon for [MineColonies](https://github.com/ldtteam/minecolonies) (NeoForge, 
 
 In MineColonies a builder asks crafters for materials only when he reaches the step that needs them, and then waits. **Crafters Ahead** looks at what each builder's current job will need and, while crafters have nothing else to do, orders those items in advance.
 
-![With mod vs without mod](bench/chart_en_v2.png)
+![With mod vs without mod](bench/chart_en_v3.png)
 
 ## Test results
 
-Same colony template, same building (Residence level 1, Medieval Spruce style), 5 runs with the mod and 5 without, in-game minutes:
+Same colony template, same building (Residence level 1, Medieval Spruce style), in-game minutes. 10 runs without the mod, 6 with version 0.5.0:
 
 | | Without mod | With mod | Change |
 |---|---|---|---|
-| Time to build the house | 49.3 (43–59) | 40.9 (35–48) | **−17%** |
-| Builder waiting for materials | 29.5 | 20.1 | **−32%** |
+| Time to build the house | 47.4 (37–59) | 37.1 (34–42) | **−22%** |
+| Builder waiting for materials | 27.0 | 17.1 | **−37%** |
 
-That's a small test on one building. Raw data: [`bench/results.csv`](bench/results.csv), chart script: [`bench/make_chart_v2.py`](bench/make_chart_v2.py).
+That's a small test on one building. Raw data: [`bench/results.csv`](bench/results.csv) and [`bench/results_0.5.0.csv`](bench/results_0.5.0.csv), chart script: [`bench/make_chart_v3.py`](bench/make_chart_v3.py).
 
 ## How it works
 
 - Every 30 seconds the mod checks builders with a work order.
 - If a crafter in the colony can make an item the builder still needs, the mod creates a normal MineColonies request for it, by default at most 1 active request per builder.
+- **Pre-delivery (since 0.5.0):** what nobody in the colony crafts (cobblestone, logs, dirt...) is ordered from the warehouse ahead of time, and a courier brings it. Crafter orders go first; deliveries have their own limit, so they never hold up crafting. Deliveries wait while every courier is busy.
+- Orders never fill the builder's racks: the mod keeps a few slots free (2 by default) and counts its orders still on the way.
+- Builders are served in town hall work order priority, then the one waiting longest.
 - It skips items already requested or already lying at the builder's hut.
 - It won't use the last 64 of ingredients nobody in the colony can craft (diamonds, shroomlight, ...) and never touches blacklisted items.
 - Requests that hang for more than 20 minutes (e.g. the crafter lacks ingredients) are cancelled.
@@ -42,7 +45,7 @@ Operators (and the owner of a single player world) can also change things right 
 - click **"Automation: on/off"** under the title to switch automation;
 - on the Excluded tab, **"+ Add the item in your hand"** adds the item in your main hand, and the red **✕** removes an entry.
 
-**Settings page (0.4.0).** The gear in the top right corner of the window opens all the mod's settings on a second page of the same window; the arrow goes back. General settings (automation, mines, the clipboard rule, check interval, orders per builder, repeat cooldown, timeout for stuck orders, ingredient reserve): toggles have an on/off button, numbers have -/+ (Shift: 10 times bigger step), and each crafter can be allowed or forbidden in collapsible groups (wood, stone, metal, food, other). Changes apply at once and are saved to the config file.
+**Settings page (0.4.0).** The gear in the top right corner of the window opens all the mod's settings on a second page of the same window; the arrow goes back. General settings (automation, mines, the clipboard rule, check interval, orders per builder, repeat cooldown, timeout for stuck orders, ingredient reserve; since 0.5.0 also pre-delivery, free slots at the builder, busy couriers): hover a setting to see what it does; toggles have an on/off button, numbers have -/+ (Shift: 10 times bigger step), and each crafter can be allowed or forbidden in collapsible groups (wood, stone, metal, food, other). Changes apply at once and are saved to the config file.
 
 Other players see the same data, read-only. The server checks the permission itself.
 
@@ -54,7 +57,7 @@ Other players see the same data, read-only. The server checks the permission its
 
 1. Install NeoForge for Minecraft 1.21.1.
 2. Install **MineColonies** (required; tested with 1.1.1349 for 1.21.1) with its libraries. The window needs **BlockUI 1.0.211 or newer** on the client.
-3. Put the Crafters Ahead jar into the `mods` folder, **on both the server and the client**. The server and the players need the same version of the mod (0.4.0 can't connect to 0.3.x or older).
+3. Put the Crafters Ahead jar into the `mods` folder, **on both the server and the client**. The server and the players should use the same version of the mod (0.4.0 and newer can't connect to 0.3.x or older).
 
 ## Commands
 
