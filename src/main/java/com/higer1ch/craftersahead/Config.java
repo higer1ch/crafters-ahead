@@ -56,6 +56,22 @@ public final class Config
                "(shroomlight, diamonds, ender pearls...), the mod won't use the last this many in warehouses. 0 = off.")
       .defineInRange("reserve", 64, 0, 10000);
 
+    public static final ModConfigSpec.BooleanValue PRE_DELIVERY = BUILDER
+      .comment("Pre-delivery: couriers bring the builder's gathered materials (cobblestone, logs, dirt... that no one crafts)",
+        "from the warehouse before the builder asks for them. Command: /craftersahead config delivery on|off")
+      .define("preDelivery", true);
+
+    public static final ModConfigSpec.IntValue FREE_SLOT_RESERVE = BUILDER
+      .comment("The mod never fills the builder's racks: this many slots in the hut and its racks always stay free.",
+        "Applies to everything the mod orders, crafted or delivered.")
+      .defineInRange("freeSlotReserve", 2, 0, 54);
+
+    public static final ModConfigSpec.IntValue COURIER_BUSY_TASKS = BUILDER
+      .comment("Pre-delivery waits while every courier already has at least this many deliveries queued",
+        "(routine pickups from huts are not counted), so it never holds up urgent deliveries.",
+        "Orders to crafters are not affected.")
+      .defineInRange("courierBusyTasks", 2, 1, 50);
+
     /** Редкие предметы по умолчанию: их мод сам не заказывает и не тратит как ингредиенты. */
     public static final List<String> DEFAULT_BLACKLIST = List.of(
       "minecraft:diamond", "minecraft:diamond_block",
@@ -116,6 +132,21 @@ public final class Config
     public static int reserve()
     {
         return SPEC.isLoaded() ? RESERVE.get() : 64;
+    }
+
+    public static boolean preDelivery()
+    {
+        return !SPEC.isLoaded() || PRE_DELIVERY.get();
+    }
+
+    public static int freeSlotReserve()
+    {
+        return SPEC.isLoaded() ? FREE_SLOT_RESERVE.get() : 2;
+    }
+
+    public static int courierBusyTasks()
+    {
+        return SPEC.isLoaded() ? COURIER_BUSY_TASKS.get() : 2;
     }
 
     public static List<? extends String> blacklist()

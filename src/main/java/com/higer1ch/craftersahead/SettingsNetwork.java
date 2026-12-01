@@ -28,7 +28,9 @@ public final class SettingsNetwork
         new Number("max", Config.MAX_ACTIVE_PER_BUILDER, 1, 10, 1),
         new Number("cooldown", Config.REREQUEST_COOLDOWN_SECONDS, 0, 3600, 30),
         new Number("timeout", Config.REQUEST_TIMEOUT_MINUTES, 0, 600, 5),
-        new Number("reserve", Config.RESERVE, 0, 10000, 16));
+        new Number("reserve", Config.RESERVE, 0, 10000, 16),
+        new Number("slots", Config.FREE_SLOT_RESERVE, 0, 54, 1),
+        new Number("couriers", Config.COURIER_BUSY_TASKS, 1, 50, 1));
 
     static void register(final PayloadRegistrar registrar)
     {
@@ -71,6 +73,7 @@ public final class SettingsNetwork
             {
                 case "auto" -> AheadRequester.setAutoEnabled(on);
                 case "mines" -> setBool(Config.INCLUDE_MINES, on);
+                case "delivery" -> setBool(Config.PRE_DELIVERY, on);
                 case "clipboard" -> setBool(Config.WINDOW_NEEDS_CLIPBOARD, on);
                 default ->
                 {
@@ -130,6 +133,7 @@ public final class SettingsNetwork
         out.add(header("general"));
         out.add(toggle("auto", Config.autoEnabled()));
         out.add(toggle("mines", Config.INCLUDE_MINES.get()));
+        out.add(toggle("delivery", Config.PRE_DELIVERY.get()));
         out.add(toggle("clipboard", Config.WINDOW_NEEDS_CLIPBOARD.get()));
         for (final Number n : NUMBERS)
         {

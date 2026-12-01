@@ -158,12 +158,27 @@ public final class WhyWindow extends BOWindow
         }
     }
 
+    /** Каждый тик: страница настроек показывает объяснение настройки, если курсор задержался на её подписи. */
+    @Override
+    public void onUpdate()
+    {
+        super.onUpdate();
+        if (settingsPage != null && settingsRoot != null && settingsRoot.isVisible())
+        {
+            settingsPage.tick();
+        }
+    }
+
     /** Стрелка «назад» в настройках: вернуть страницу заказов и попросить свежие данные (настройки могли их изменить). */
     private void showOrders()
     {
         if (settingsRoot != null)
         {
             settingsRoot.setVisible(false);
+        }
+        if (settingsPage != null)
+        {
+            settingsPage.hideTooltip();
         }
         if (mainPage != null)
         {

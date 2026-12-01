@@ -4,8 +4,10 @@ import com.ldtteam.blockui.Pane;
 import com.ldtteam.blockui.controls.Button;
 import com.ldtteam.blockui.controls.ButtonImage;
 import com.ldtteam.blockui.controls.Text;
+import com.ldtteam.blockui.controls.Tooltip;
 import com.ldtteam.blockui.views.Box;
 import com.ldtteam.blockui.views.ScrollingList;
+import com.ldtteam.blockui.views.View;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
@@ -14,7 +16,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -38,6 +42,17 @@ public final class SettingsPage
     private final List<SettingsPayloads.Entry> visible = new ArrayList<>();
     private final ScrollingList list;
     private final Text hint;
+
+    // ---- Подсказка с объяснением настройки: появляется, если курсор задержался на подписи
+    /** Через сколько тиков (20 в секунду) показать подсказку. */
+    private static final int DESC_DELAY_TICKS = 10;
+    /** Ширина подсказки: длинные объяснения переносятся на несколько строк. */
+    private static final int DESC_WIDTH = 180;
+    private final Tooltip tooltip;
+    /** Какая настройка сейчас в какой строке списка (строки переиспользуются при прокрутке). */
+    private final Map<Pane, SettingsPayloads.Entry> rows = new IdentityHashMap<>();
+    private Pane hoveredRow;
+    private int hoverTicks;
 
     /**
      * @param root корень подгруженной разметки settings.xml
@@ -63,6 +78,14 @@ public final class SettingsPage
         if (list == null)
         {
             throw new IllegalStateException("settings.xml has no list with id \"settings_rows\"");
+        }
+        // Одна подсказка на всю страницу: показываем её сами, с задержкой (у подсказок BlockUI задержки нет)
+        tooltip = new Tooltip();
+        tooltip.setMaxWidth(DESC_WIDTH);
+        tooltip.setVisible(false);
+        if (root instanceof View view)
+        {
+            view.addChild(tooltip);
         }
         list.setDataProvider(new ScrollingList.DataProvider()
         {
@@ -169,6 +192,7 @@ public final class SettingsPage
         }
         final boolean edit = data.canEdit();
         final SettingsPayloads.Kind kind = entry.kind();
+        rows.put(rowPane, entry);
 
         // Тонкая бледная рамка у настроек, у заголовков групп — без рамки (как в «Заказах наперёд»)
         if (rowPane instanceof Box box)
@@ -215,6 +239,61 @@ public final class SettingsPage
                 group.setHandler(b -> toggleGroup(entry));
             }
         }
+    }
+
+    /**
+     * Каждый тик, пока страница открыта (зовёт окно): если курсор полсекунды держится на подписи настройки —
+     * показать объяснение, что она делает. Ушёл с подписи — спрятать.
+     */
+    void tick()
+    {
+        Pane over = null;
+        for (final Map.Entry<Pane, SettingsPayloads.Entry> row : rows.entrySet())
+        {
+            final Pane label = row.getKey().findPaneByID("label");
+            if (row.getValue().kind() != SettingsPayloads.Kind.HEADER && label != null && label.isVisible() && label.wasCursorInPane())
+            {
+                over = row.getKey();
+                break;
+            }
+        }
+        if (over != hoveredRow)
+        {
+            hoveredRow = over;
+            hoverTicks = 0;
+            tooltip.setVisible(false);
+            return;
+        }
+        if (over == null || ++hoverTicks != DESC_DELAY_TICKS)
+        {
+            return;
+        }
+        final SettingsPayloads.Entry entry = rows.get(over);
+        final Component desc = description(entry);
+        if (desc != null)
+        {
+            tooltip.setText(desc);
+            tooltip.setVisible(true);
+        }
+    }
+
+    /** Страница спрятана (стрелка «назад») — подсказка не должна остаться висеть. */
+    void hideTooltip()
+    {
+        hoveredRow = null;
+        hoverTicks = 0;
+        tooltip.setVisible(false);
+    }
+
+    /** Объяснение из lang-файла: craftersahead.gui.settings.desc.<ключ>; у ремесленников — одно общее. */
+    private static Component description(final SettingsPayloads.Entry entry)
+    {
+        if (entry.key().startsWith("crafter."))
+        {
+            return Component.translatable("craftersahead.gui.settings.desc.crafter", entry.label());
+        }
+        final String key = "craftersahead.gui.settings.desc." + entry.key();
+        return I18n.exists(key) ? Component.translatable(key) : null;
     }
 
     /** «−»/«+»: шаг настройки, с Shift — в 10 раз больше. Границы клиент тоже соблюдает, но решает сервер. */

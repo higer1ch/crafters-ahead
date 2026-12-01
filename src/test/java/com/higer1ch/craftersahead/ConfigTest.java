@@ -39,6 +39,18 @@ class ConfigTest
         assertEquals(Config.REQUEST_TIMEOUT_MINUTES.getDefault() * 60L * 20L, Config.requestTimeoutTicks());
         assertEquals(Config.MAX_ACTIVE_PER_BUILDER.getDefault(), Config.maxActivePerBuilder());
         assertEquals(Config.RESERVE.getDefault(), Config.reserve());
+        assertEquals(Config.FREE_SLOT_RESERVE.getDefault(), Config.freeSlotReserve());
+        assertEquals(Config.COURIER_BUSY_TASKS.getDefault(), Config.courierBusyTasks());
+        assertEquals(Config.PRE_DELIVERY.getDefault(), Config.preDelivery());
+    }
+
+    @Test
+    void preDeliveryDefaults()
+    {
+        // Правило пользователя: полки строителя не забиваются — по умолчанию 2 слота всегда свободны
+        assertEquals(2, Config.freeSlotReserve());
+        assertEquals(2, Config.courierBusyTasks());
+        assertTrue(Config.preDelivery());
     }
 
     @Test

@@ -122,11 +122,12 @@ public final class AheadRequester
             {
                 continue;
             }
-            // Очередь «кто дольше ждал — тот первый»: свободного ремесленника получает строитель, которому мы
-            // дольше всех ничего не заказывали. Раньше был круг со сдвигом каждые 30 с — по сути лотерея:
-            // в тесте 5 строитель «нарута» 4 раза подряд не получил освободившегося ремесленника.
-            builders.sort(Comparator.comparingLong(
-              b -> OurRequests.LAST_SERVED.getOrDefault(new OurRequests.BuilderKey(colony.getID(), b.getPosition()), Long.MIN_VALUE)));
+            // Порядок: сначала стройка, что выше в списке заказов ратуши (там больше priority — так сортирует
+            // сама MineColonies, IWorkOrder.WORK_ORDER_COMPARATOR). При равном — «кто дольше ждал, тот первый»:
+            // свободного ремесленника получает строитель, которому мы дольше всех ничего не заказывали
+            // (раньше был круг со сдвигом — лотерея: в тесте 5 «нарута» 4 раза подряд остался без ремесленника).
+            builders.sort(Comparator.comparingInt(AheadRequester::workOrderPriority).reversed()
+              .thenComparingLong(b -> OurRequests.LAST_SERVED.getOrDefault(new OurRequests.BuilderKey(colony.getID(), b.getPosition()), Long.MIN_VALUE)));
 
             for (final AbstractBuildingStructureBuilder builder : builders)
             {
@@ -137,9 +138,10 @@ public final class AheadRequester
                     {
                         OurRequests.LAST_SERVED.put(new OurRequests.BuilderKey(colony.getID(), builder.getPosition()), colony.getWorld().getGameTime());
                         BenchTracker.onOurRequest(colony, builder.getPosition());
-                        CraftersAhead.LOGGER.info("[auto] colony '{}' (#{}), builder {}: requested {} x {} (crafter: {})",
+                        CraftersAhead.LOGGER.info("[auto] colony '{}' (#{}), builder {}: requested {} x {} ({})",
                           colony.getName(), colony.getID(), builder.getPosition().toShortString(),
-                          created.count(), created.stack().getHoverName().getString(), created.crafter().getBuildingDisplayName());
+                          created.count(), created.stack().getHoverName().getString(),
+                          created.crafter() == null ? "pre-delivery from the warehouse" : "crafter: " + created.crafter().getBuildingDisplayName());
                     }
                 }
                 catch (final Exception e)
@@ -149,6 +151,12 @@ public final class AheadRequester
                 }
             }
         }
+    }
+
+    /** Приоритет текущего заказа строителя в ратуше (0, если заказа нет). */
+    private static int workOrderPriority(final AbstractBuildingStructureBuilder builder)
+    {
+        return builder.hasWorkOrder() && builder.getWorkOrder() != null ? builder.getWorkOrder().getPriority() : 0;
     }
 
     // ---------------------------------------------------------------- общая логика
@@ -246,6 +254,11 @@ public final class AheadRequester
         final long cooldown = Config.rerequestCooldownTicks();
         recent.removeIf(r -> now - r.gameTime() >= cooldown);
 
+        // Сколько слотов на полках строителя мы ещё можем занять (с запасом и с учётом едущих заказов)
+        final int slotBudget = ColonyCrafters.slotBudget(builder, ours);
+        // Загрузка курьеров — считаем, только если дойдёт до доставки заранее
+        ColonyCrafters.CourierLoad couriers = null;
+
         for (final BuildingBuilderResource res : builder.getNeededResources().values())
         {
             final ItemStack stack = res.getItemStack();
@@ -282,14 +295,68 @@ public final class AheadRequester
             final IBuilding anyCrafter = ColonyCrafters.findCrafter(colony, stack, false);
             if (anyCrafter == null)
             {
+                final IBuilding disabled = ColonyCrafters.findCrafter(colony, stack, false, false);
+                if (disabled != null || !Config.preDelivery())
+                {
+                    // Ремесленник есть, но выключен в настройках — со склада тоже не везём: это решение игрока
+                    if (dry)
+                    {
+                        reporter.item(stack, res.getAmount(), disabled != null
+                          ? w("crafter_disabled", ColonyCrafters.buildingId(disabled), ColonyCrafters.buildingId(disabled))
+                          : w("no_crafter"));
+                    }
+                    continue;
+                }
+
+                // ---- Доставка заранее: никто не крафтит (булыжник, брёвна, земля) — везём со склада.
+                // Склад в MineColonies выполняет запрос раньше ремесленника (приоритет резолвера склада выше),
+                // так что это тот же самый наш запрос, только выполнит его склад, а привезёт курьер.
+                final int missing = res.getAmount() - ColonyCrafters.countAtBuilder(worker, builder, stack);
+                if (missing <= 0)
+                {
+                    if (dry) reporter.item(stack, res.getAmount(), w("at_builder"));
+                    continue;
+                }
+                // Резерв, как для ингредиентов: последние Config.reserve() штук добываемого на складе не трогаем
+                final int inStock = ColonyCrafters.countInWarehouses(colony, stack) - Config.reserve();
+                if (inStock <= 0)
+                {
+                    if (dry) reporter.item(stack, res.getAmount(), w("no_stock", Config.reserve()));
+                    continue;
+                }
+                if (couriers == null)
+                {
+                    couriers = ColonyCrafters.courierLoad(colony);
+                }
+                if (couriers.busy())
+                {
+                    if (dry)
+                    {
+                        reporter.item(stack, res.getAmount(), couriers.couriers() == 0
+                          ? w("no_couriers")
+                          : w("couriers_busy", couriers.minDeliveries(), Config.courierBusyTasks()));
+                    }
+                    continue;
+                }
+                final int fits = Math.max(0, slotBudget) * Math.max(1, stack.getMaxStackSize());
+                if (fits <= 0)
+                {
+                    if (dry) reporter.item(stack, res.getAmount(), w("no_space", Config.freeSlotReserve()));
+                    continue;
+                }
+                final int count = Math.min(missing, Math.min(inStock, fits));
                 if (dry)
                 {
-                    final IBuilding disabled = ColonyCrafters.findCrafter(colony, stack, false, false);
-                    reporter.item(stack, res.getAmount(), disabled != null
-                      ? w("crafter_disabled", ColonyCrafters.buildingId(disabled), ColonyCrafters.buildingId(disabled))
-                      : w("no_crafter"));
+                    reporter.item(stack, res.getAmount(), w("would_deliver", count,
+                                                            ours.size() >= Config.maxActivePerBuilder() ? w("would_order_limit") : ""));
+                    continue;
                 }
-                continue;
+                order(colony, worker, key, stack, count, now);
+                if (onlyFreeCrafter)
+                {
+                    recent.add(new OurRequests.Requested(stack.copy(), now));
+                }
+                return new Created(stack, count, null);
             }
             final IBuilding crafter = onlyFreeCrafter ? ColonyCrafters.findCrafter(colony, stack, true) : anyCrafter;
             if (crafter == null)
@@ -319,8 +386,15 @@ public final class AheadRequester
                 continue;
             }
             // Заказываем всё недостающее одним запросом — сам строитель MineColonies делает так же
-            // (AbstractEntityAIStructure: new Stack(stack, getTotalAmount(stack), 1)), курьер везёт в несколько заходов
-            final int count = missing;
+            // (AbstractEntityAIStructure: new Stack(stack, getTotalAmount(stack), 1)), курьер везёт в несколько заходов.
+            // Но не больше, чем влезет на полки строителя с запасом: скрафченное тоже приезжает к нему
+            final int fits = Math.max(0, slotBudget) * Math.max(1, stack.getMaxStackSize());
+            if (fits <= 0)
+            {
+                if (dry) reporter.item(stack, res.getAmount(), w("no_space", Config.freeSlotReserve()));
+                continue;
+            }
+            final int count = Math.min(missing, fits);
 
             if (dry)
             {
@@ -329,19 +403,7 @@ public final class AheadRequester
                 continue;
             }
 
-            // Async: строитель не будет стоять и ждать этот запрос, продолжит работать
-            // minCount = count: запрос считается выполненным, только когда есть ВСЁ количество.
-            // С minCount = 1 MineColonies (BuildingRequestResolver) сразу закрывала запрос, если в хижине
-            // строителя лежал хотя бы 1 такой предмет, — и ремесленник ничего не крафтил.
-            // canBeResolvedByBuilding = false: запасы хижины мы уже вычли сами (countAtBuilder). Иначе
-            // BuildingRequestResolver видел в хижине предметы, которые уже учтены, и закрывал запрос второй раз.
-            final IToken<?> token = worker.createRequestAsync(
-              new Stack(stack, true, true, ItemStackUtils.EMPTY, count, count, false));
-            if (token != null)
-            {
-                OurRequests.add(key, token, stack.copyWithCount(count), now);
-                RequestTrace.onCreated(colony, token, count, stack);
-            }
+            order(colony, worker, key, stack, count, now);
             if (onlyFreeCrafter)
             {
                 recent.add(new OurRequests.Requested(stack.copy(), now));
@@ -349,6 +411,28 @@ public final class AheadRequester
             return new Created(stack, count, crafter);
         }
         return null;
+    }
+
+    /**
+     * Создать наш запрос от имени строителя и записать его в учёт.
+     * <p>
+     * Async: строитель не будет стоять и ждать этот запрос, продолжит работать.
+     * minCount = count: запрос считается выполненным, только когда есть ВСЁ количество. С minCount = 1 MineColonies
+     * (BuildingRequestResolver) сразу закрывала запрос, если в хижине строителя лежал хотя бы 1 такой предмет, — и
+     * ремесленник ничего не крафтил. Склад тоже берётся за запрос, только если у него есть всё количество.
+     * canBeResolvedByBuilding = false: запасы хижины мы уже вычли сами (countAtBuilder). Иначе BuildingRequestResolver
+     * видел в хижине предметы, которые уже учтены, и закрывал запрос второй раз.
+     */
+    private static void order(final IColony colony, final ICitizenData worker, final OurRequests.BuilderKey key,
+      final ItemStack stack, final int count, final long now)
+    {
+        final IToken<?> token = worker.createRequestAsync(
+          new Stack(stack, true, true, ItemStackUtils.EMPTY, count, count, false));
+        if (token != null)
+        {
+            OurRequests.add(key, token, stack.copyWithCount(count), now);
+            RequestTrace.onCreated(colony, token, count, stack);
+        }
     }
 
     /** Работает ли мод с этим зданием: строитель — всегда, шахта — только если включено в настройках. */

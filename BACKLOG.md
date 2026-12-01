@@ -10,6 +10,18 @@ Things planned or postponed. Nothing here is urgent. Released: v0.4.0 (tested in
 
 - [x] `OurRequests.restore`: a saved entry with `count` 0 came back as an active order (empty check ran before `setCount`). Fixed, covered by `OurRequestsTest.restoreIgnoresZeroCount`.
 
+## Ideas from playing (30.11)
+- [x] (0.5.0, tested in-game 01.12) Pre-delivery: couriers bring the builder's resources from the warehouse ahead of time (before he asks), to cut idle time — but only if the builder's hut has enough free space on its racks. Rule: the mod must never fill the racks — always keep a reserve of free slots (default 2, configurable); deliver only what fits above the reserve.
+  - [x] Use MineColonies priorities (done: builders in town hall order; pre-delivery waits while every courier has N+ deliveries; couriers found by job registry entry — Colony Pathing Edition replaces the courier job class): serve builders in the order of the town hall work-order priority; pre-deliveries must not delay urgent courier jobs (courier tasks have a priority — `Delivery`/`IDeliverymanRequestable.getPriority`, summed in `JobDeliveryman`). Check how much of this an addon can control without internals.
+- [x] Settings page: shorter labels, explanation tooltip on hover (0.5.0).
+- [x] `/craftersahead debug` without on/off shows the status.
+
+- [x] ~~Mark this mod's requests in the clipboard~~ — rejected (01.12): needs reflection into MineColonies' clipboard window, which the official addon rules forbid; our requests are already listed in the "Ordered" tab of this mod's window.
+- [ ] (01.12) Idea about the recipe windows of crafters — moved to Colony EMI Bridge's BACKLOG (it is client-side and reuses its "Needed by the colony" list).
+
+## Before releasing 0.5.0
+- [ ] Benchmark (01.12, user's request): 5 more runs with 0.5.0 (pre-delivery on) on the same test as `bench/results.csv` (Residence L1, medieval spruce, `/craftersahead bench`), results in a new table `bench/results_0.5.0.csv`, compared with the old "off" and "on" runs.
+
 ## Quality
 - [x] Unit tests: Config, SettingsNetwork bounds, OurRequests (NBT, cleanup) — 41 tests (`gradlew test`).
 - [ ] Make the rest testable by extracting pure functions: `onCooldown`, `missingCount`, builder queue order (`AheadRequester`); `isTimedOut(now, created, timeout)` (`OurRequests.cancelTimedOut`); `clampNumber(key, value)` (`SettingsNetwork.onSet`); `/craftersahead config` bounds as constants in `Config`.

@@ -7,6 +7,7 @@ import com.minecolonies.api.colony.buildings.modules.ICraftingBuildingModule;
 import com.minecolonies.api.colony.buildings.workerbuildings.IWareHouse;
 import com.minecolonies.api.colony.requestsystem.request.IRequest;
 import com.minecolonies.api.colony.requestsystem.requestable.Stack;
+import com.minecolonies.api.colony.requestsystem.requestable.deliveryman.Delivery;
 import com.minecolonies.api.colony.requestsystem.token.IToken;
 import com.minecolonies.api.crafting.IRecipeStorage;
 import com.minecolonies.api.crafting.ItemStorage;
@@ -14,6 +15,9 @@ import com.minecolonies.api.util.InventoryUtils;
 import com.minecolonies.api.util.ItemStackUtils;
 import com.minecolonies.core.colony.buildings.AbstractBuildingStructureBuilder;
 import com.minecolonies.core.colony.jobs.AbstractJobCrafter;
+import com.minecolonies.core.colony.jobs.JobDeliveryman;
+import com.minecolonies.api.colony.jobs.IJob;
+import com.minecolonies.api.colony.jobs.ModJobs;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.world.item.ItemStack;
@@ -160,6 +164,134 @@ final class ColonyCrafters
     }
 
     /** Сколько такого предмета лежит на всех складах колонии. */
+    /** Сколько такого предмета лежит на всех складах колонии (сравнение — как у запроса Stack). */
+    static int countInWarehouses(final IColony colony, final ItemStack stack)
+    {
+        final Stack probe = new Stack(stack, 1, 1);
+        final Predicate<ItemStack> same = s -> !ItemStackUtils.isEmpty(s) && probe.matches(s);
+        int total = 0;
+        for (final IBuilding building : colony.getServerBuildingManager().getBuildings().values())
+        {
+            if (building instanceof IWareHouse)
+            {
+                total += InventoryUtils.getCountFromBuilding(building, same);
+            }
+        }
+        return total;
+    }
+
+    /**
+     * Сколько слотов в хижине строителя и на её полках наш мод ещё может занять: свободные минус запас
+     * (Config.freeSlotReserve) минус слоты под наши заказы, которые ещё не приехали. Правило пользователя:
+     * мод никогда не забивает полки до конца.
+     */
+    static int slotBudget(final AbstractBuildingStructureBuilder builder, final List<IToken<?>> ours)
+    {
+        int inFlight = 0;
+        for (final IToken<?> token : ours)
+        {
+            final OurRequests.Requested r = OurRequests.CREATED.get(token);
+            if (r != null && !r.stack().isEmpty())
+            {
+                final int perSlot = Math.max(1, r.stack().getMaxStackSize());
+                inFlight += (r.stack().getCount() + perSlot - 1) / perSlot;
+            }
+        }
+        return InventoryUtils.countEmptySlotsInBuilding(builder) - Config.freeSlotReserve() - inFlight;
+    }
+
+    /**
+     * Загрузка курьеров: сколько их и сколько доставок в очереди у самого свободного.
+     *
+     * @param couriers     курьеров в колонии
+     * @param minDeliveries доставок (Delivery) у самого свободного; вывоз из хижин (Pickup) не считаем
+     */
+    record CourierLoad(int couriers, int minDeliveries)
+    {
+        /** Доставка заранее ждёт: курьеров нет или у каждого не меньше Config.courierBusyTasks() доставок. */
+        boolean busy()
+        {
+            return couriers == 0 || minDeliveries >= Config.courierBusyTasks();
+        }
+    }
+
+    /**
+     * Приоритет самих доставок задаёт склад MineColonies, и аддон его не меняет — поэтому сдерживаем себя сами:
+     * пока все курьеры заняты доставками, доставка заранее ждёт, срочное важнее.
+     * <p>
+     * Считаем только доставки: в очереди курьера лежит и плановый вывоз готового из хижин (Pickup), его почти
+     * всегда пара штук — с ним порог срабатывал постоянно и доставка не начиналась (тест 01.12).
+     */
+    static CourierLoad courierLoad(final IColony colony)
+    {
+        int couriers = 0;
+        int min = Integer.MAX_VALUE;
+        for (final ICitizenData citizen : colony.getCitizenManager().getCitizens())
+        {
+            final IJob<?> job = citizen.getJob();
+            if (!isCourier(job))
+            {
+                continue;
+            }
+            couriers++;
+            int deliveries = 0;
+            for (final IToken<?> token : taskQueue(job))
+            {
+                final IRequest<?> request = colony.getRequestManager().getRequestForToken(token);
+                if (request != null && request.getRequest() instanceof Delivery)
+                {
+                    deliveries++;
+                }
+            }
+            min = Math.min(min, deliveries);
+        }
+        return new CourierLoad(couriers, couriers == 0 ? 0 : min);
+    }
+
+    /**
+     * Курьер ли это. По записи в реестре работ, а не по классу: другие аддоны подменяют класс работы курьера
+     * (Colony Pathing Edition ставит свой NewJobDeliveryman, не наследник JobDeliveryman), но запись оставляют
+     * стандартной — тест 01.12: по классу мод не нашёл ни одного из 12 курьеров.
+     */
+    private static boolean isCourier(final IJob<?> job)
+    {
+        return job != null && (job instanceof JobDeliveryman || job.getJobRegistryEntry() == ModJobs.delivery.get());
+    }
+
+    /**
+     * Очередь задач курьера. У стандартного — напрямую; у подменённого другим аддоном — тот же публичный метод
+     * getTaskQueue() через рефлексию (это класс того аддона, не MineColonies). Не вышло — пусто: курьер считается
+     * свободным, доставку это не блокирует.
+     */
+    private static List<IToken<?>> taskQueue(final IJob<?> job)
+    {
+        if (job instanceof JobDeliveryman courier)
+        {
+            return courier.getTaskQueue();
+        }
+        try
+        {
+            final java.lang.reflect.Method method = job.getClass().getMethod("getTaskQueue");
+            if (method.invoke(job) instanceof List<?> list)
+            {
+                final List<IToken<?>> tokens = new ArrayList<>();
+                for (final Object o : list)
+                {
+                    if (o instanceof IToken<?> token)
+                    {
+                        tokens.add(token);
+                    }
+                }
+                return tokens;
+            }
+        }
+        catch (final ReflectiveOperationException | RuntimeException e)
+        {
+            CraftersAhead.LOGGER.debug("Could not read the task queue of courier job {}", job.getClass().getName(), e);
+        }
+        return List.of();
+    }
+
     private static int countInWarehouses(final IColony colony, final ItemStorage item)
     {
         final Predicate<ItemStack> same = s -> ItemStackUtils.compareItemStacksIgnoreStackSize(s, item.getItemStack(),

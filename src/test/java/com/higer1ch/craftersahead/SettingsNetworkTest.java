@@ -51,7 +51,7 @@ class SettingsNetworkTest
         {
             assertTrue(keys.add(n.key()), "ключ дважды: " + n.key());
         }
-        assertEquals(Set.of("interval", "max", "cooldown", "timeout", "reserve"), keys);
+        assertEquals(Set.of("interval", "max", "cooldown", "timeout", "reserve", "slots", "couriers"), keys);
     }
 
     @Test
@@ -85,6 +85,31 @@ class SettingsNetworkTest
             final int def = n.value().getDefault();
             assertTrue(def >= n.min() && def <= n.max(), n.key());
             assertEquals(0, (def - n.min()) % n.step(), n.key() + ": значение по умолчанию не на шаге кнопок");
+        }
+    }
+
+    /** У каждой настройки окна есть объяснение для подсказки — на обоих языках (иначе подсказка молча не появится). */
+    @Test
+    void everySettingHasDescription() throws Exception
+    {
+        final List<String> keys = new ArrayList<>(List.of("auto", "mines", "delivery", "clipboard", "crafter"));
+        for (final Num n : numbers())
+        {
+            keys.add(n.key());
+        }
+        for (final String lang : List.of("en_us", "ru_ru"))
+        {
+            try (var in = SettingsNetworkTest.class.getResourceAsStream("/assets/craftersahead/lang/" + lang + ".json"))
+            {
+                assertNotNull(in, lang + ".json не найден");
+                final com.google.gson.JsonObject json = com.google.gson.JsonParser.parseReader(
+                    new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                for (final String key : keys)
+                {
+                    final String full = "craftersahead.gui.settings.desc." + key;
+                    assertTrue(json.has(full) && !json.get(full).getAsString().isBlank(), lang + ": нет объяснения " + full);
+                }
+            }
         }
     }
 }

@@ -83,6 +83,11 @@ public class ShowCommand
                     .then(Commands.literal("on").requires(ShowCommand::isOp).executes(guard(c -> autoSet(c, true))))
                     .then(Commands.literal("off").requires(ShowCommand::isOp).executes(guard(c -> autoSet(c, false)))))
             .then(Commands.literal("debug").requires(ShowCommand::isOp)
+                    // Без on/off — показать, включён ли лог (раньше голое «debug» давало «неполная команда»)
+                    .executes(guard(c -> {
+                        c.getSource().sendSystemMessage(t("debug", onOff(RequestTrace.isDebug())));
+                        return 1;
+                    }))
                     .then(Commands.literal("on").executes(guard(c -> debugSet(c, true))))
                     .then(Commands.literal("off").executes(guard(c -> debugSet(c, false)))))
             .then(Commands.literal("config")
@@ -99,6 +104,15 @@ public class ShowCommand
                     .then(Commands.literal("reserve").requires(ShowCommand::isOp)
                             .then(Commands.argument("count", IntegerArgumentType.integer(0, 10000))
                                     .executes(guard(c -> configSet(c, Config.RESERVE, IntegerArgumentType.getInteger(c, "count"))))))
+                    .then(Commands.literal("delivery").requires(ShowCommand::isOp)
+                            .then(Commands.literal("on").executes(guard(c -> configSetBool(c, Config.PRE_DELIVERY, true))))
+                            .then(Commands.literal("off").executes(guard(c -> configSetBool(c, Config.PRE_DELIVERY, false)))))
+                    .then(Commands.literal("slots").requires(ShowCommand::isOp)
+                            .then(Commands.argument("count", IntegerArgumentType.integer(0, 54))
+                                    .executes(guard(c -> configSet(c, Config.FREE_SLOT_RESERVE, IntegerArgumentType.getInteger(c, "count"))))))
+                    .then(Commands.literal("couriers").requires(ShowCommand::isOp)
+                            .then(Commands.argument("tasks", IntegerArgumentType.integer(1, 50))
+                                    .executes(guard(c -> configSet(c, Config.COURIER_BUSY_TASKS, IntegerArgumentType.getInteger(c, "tasks"))))))
                     .then(Commands.literal("mines").requires(ShowCommand::isOp)
                             .then(Commands.literal("on").executes(guard(c -> configSetBool(c, Config.INCLUDE_MINES, true))))
                             .then(Commands.literal("off").executes(guard(c -> configSetBool(c, Config.INCLUDE_MINES, false)))))
@@ -316,6 +330,9 @@ public class ShowCommand
         source.sendSystemMessage(t("config.max", Config.MAX_ACTIVE_PER_BUILDER.get()));
         source.sendSystemMessage(t("config.reserve", Config.RESERVE.get()));
         source.sendSystemMessage(t("config.mines", onOff(Config.INCLUDE_MINES.get())));
+        source.sendSystemMessage(t("config.delivery", onOff(Config.PRE_DELIVERY.get())));
+        source.sendSystemMessage(t("config.slots", Config.FREE_SLOT_RESERVE.get()));
+        source.sendSystemMessage(t("config.couriers", Config.COURIER_BUSY_TASKS.get()));
         final List<String> off = new ArrayList<>();
         Config.CRAFTERS.forEach((id, v) -> { if (!v.get()) off.add(id); });
         source.sendSystemMessage(t("config.disabled", off.isEmpty() ? t("config.disabled_none") : Component.literal("§c" + String.join(", ", off))));
@@ -480,8 +497,11 @@ public class ShowCommand
             final AheadRequester.Created created = AheadRequester.tryRequest(colony, builder, false);
             if (created != null)
             {
+                // crafter == null — доставка заранее: запрос выполнит склад
                 source.sendSystemMessage(t("request.created", created.count(), created.stack().getHoverName(),
-                                           Component.translatable(created.crafter().getBuildingDisplayName())));
+                                           created.crafter() == null
+                                             ? t("request.warehouse")
+                                             : Component.translatable(created.crafter().getBuildingDisplayName())));
                 return 1;
             }
         }
