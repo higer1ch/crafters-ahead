@@ -77,7 +77,21 @@ public final class AheadRequester
             CraftersAhead.LOGGER.error("Crafters Ahead turned itself off until the server restarts: MineColonies probably changed "
                 + "in a way this version doesn't support. Please report it at https://github.com/higer1ch/crafters-ahead/issues", e);
         }
+        catch (final RuntimeException e)
+        {
+            // Любая другая ошибка в тике иначе уронила бы весь сервер. Разовая — пишем в лог и пробуем в следующий тик
+            // (не чаще раза в минуту, чтобы повторяющаяся ошибка не забила лог)
+            final long now = System.currentTimeMillis();
+            if (now - lastTickErrorLog > 60_000)
+            {
+                lastTickErrorLog = now;
+                CraftersAhead.LOGGER.error("Crafters Ahead: error in the server tick, skipped", e);
+            }
+        }
     }
+
+    /** Когда последний раз писали в лог ошибку тика (см. onServerTick). */
+    private static long lastTickErrorLog;
 
     /** true — словили LinkageError (см. onServerTick), автоматика выключена до перезапуска сервера. */
     private static boolean brokenByUpdate = false;

@@ -42,4 +42,8 @@ repo/
 ### Crafters Ahead ###
 run-client2/
 run-server/
+run-server-1.20.1/
 publish/
+
+# Logs written by test and dev runs in the project root
+logs/
