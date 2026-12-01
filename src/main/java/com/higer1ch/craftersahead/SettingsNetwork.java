@@ -2,9 +2,7 @@ package com.higer1ch.craftersahead;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,7 +19,7 @@ public final class SettingsNetwork
     private static final String CRAFTER_PREFIX = "crafter.";
 
     /** Число: ключ, значение в конфиге, шаг кнопок. Границы берём такие же, как у команды /craftersahead config. */
-    private record Number(String key, ModConfigSpec.IntValue value, int min, int max, int step) {}
+    private record Number(String key, ForgeConfigSpec.IntValue value, int min, int max, int step) {}
 
     private static final List<Number> NUMBERS = List.of(
         new Number("interval", Config.CHECK_INTERVAL_SECONDS, 5, 600, 5),
@@ -32,29 +30,14 @@ public final class SettingsNetwork
         new Number("slots", Config.FREE_SLOT_RESERVE, 0, 54, 1),
         new Number("couriers", Config.COURIER_BUSY_TASKS, 1, 50, 1));
 
-    static void register(final PayloadRegistrar registrar)
+    static void onRequest(final SettingsPayloads.Request request, final ServerPlayer player)
     {
-        registrar.playToServer(SettingsPayloads.Request.TYPE, SettingsPayloads.Request.CODEC, SettingsNetwork::onRequest);
-        registrar.playToServer(SettingsPayloads.Set.TYPE, SettingsPayloads.Set.CODEC, SettingsNetwork::onSet);
-        // Ответ обрабатывает клиент; класс окна грузится, только когда пакет реально пришёл (а приходит он только клиенту)
-        registrar.playToClient(SettingsPayloads.Data.TYPE, SettingsPayloads.Data.CODEC, (data, ctx) -> CraftersAheadClient.openSettings(data));
-    }
-
-    private static void onRequest(final SettingsPayloads.Request request, final IPayloadContext ctx)
-    {
-        if (ctx.player() instanceof ServerPlayer player)
-        {
-            reply(player, ctx);
-        }
+        reply(player);
     }
 
     /** Смена одной настройки: только оператору; значение от клиента зажимаем в границы, неизвестный ключ — игнор. */
-    private static void onSet(final SettingsPayloads.Set request, final IPayloadContext ctx)
+    static void onSet(final SettingsPayloads.Set request, final ServerPlayer player)
     {
-        if (!(ctx.player() instanceof ServerPlayer player))
-        {
-            return;
-        }
         if (!ShowCommand.isOp(player))
         {
             player.displayClientMessage(Component.translatable("craftersahead.gui.why.no_permission"), true);
@@ -79,7 +62,7 @@ public final class SettingsNetwork
                 {
                     if (key.startsWith(CRAFTER_PREFIX))
                     {
-                        final ModConfigSpec.BooleanValue crafter = Config.CRAFTERS.get(key.substring(CRAFTER_PREFIX.length()));
+                        final ForgeConfigSpec.BooleanValue crafter = Config.CRAFTERS.get(key.substring(CRAFTER_PREFIX.length()));
                         if (crafter != null)
                         {
                             setBool(crafter, on);
@@ -98,7 +81,7 @@ public final class SettingsNetwork
                     }
                 }
             }
-            reply(player, ctx);
+            reply(player);
         }
         catch (final RuntimeException | LinkageError e)
         {
@@ -107,17 +90,17 @@ public final class SettingsNetwork
         }
     }
 
-    private static void setBool(final ModConfigSpec.BooleanValue value, final boolean on)
+    private static void setBool(final ForgeConfigSpec.BooleanValue value, final boolean on)
     {
         value.set(on);
         value.save();
     }
 
-    private static void reply(final ServerPlayer player, final IPayloadContext ctx)
+    private static void reply(final ServerPlayer player)
     {
         try
         {
-            ctx.reply(new SettingsPayloads.Data(ShowCommand.isOp(player), collect()));
+            Net.reply(player, new SettingsPayloads.Data(ShowCommand.isOp(player), collect()));
         }
         catch (final RuntimeException | LinkageError e)
         {
@@ -146,7 +129,7 @@ public final class SettingsNetwork
             out.add(header(group.getKey()));
             for (final String id : group.getValue())
             {
-                final ModConfigSpec.BooleanValue value = Config.CRAFTERS.get(id);
+                final ForgeConfigSpec.BooleanValue value = Config.CRAFTERS.get(id);
                 // Название хижины — из переводов самой MineColonies
                 out.add(new SettingsPayloads.Entry(SettingsPayloads.Kind.TOGGLE, CRAFTER_PREFIX + id,
                     Component.translatable("com.minecolonies.building." + id), value != null && value.get() ? 1 : 0, 0, 1, 1, ""));

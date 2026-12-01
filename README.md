@@ -1,6 +1,8 @@
 # Crafters Ahead
 
-An addon for [MineColonies](https://github.com/ldtteam/minecolonies) (NeoForge, Minecraft 1.21.1).
+An addon for [MineColonies](https://github.com/ldtteam/minecolonies) (Minecraft 1.20.1, Forge).
+
+> **This is the Minecraft 1.20.1 / Forge version** (branch `1.20.1`, files named `…+1.20.1`). The version for Minecraft 1.21.1 / NeoForge is on the `main` branch.
 
 In MineColonies a builder asks crafters for materials only when he reaches the step that needs them, and then waits. **Crafters Ahead** looks at what each builder's current job will need and, while crafters have nothing else to do, orders those items in advance.
 
@@ -55,8 +57,8 @@ Other players see the same data, read-only. The server checks the permission its
 
 ## Installation
 
-1. Install NeoForge for Minecraft 1.21.1.
-2. Install **MineColonies** (required; tested with 1.1.1349 for 1.21.1) with its libraries. The window needs **BlockUI 1.0.211 or newer** on the client.
+1. Install Forge 47.4 or newer for Minecraft 1.20.1.
+2. Install **MineColonies** (required; tested with 1.20.1-1.1.1323) with its libraries. The window needs **BlockUI 1.20.1-1.0.194 or newer** on the client.
 3. Put the Crafters Ahead jar into the `mods` folder, **on both the server and the client**. The server and the players should use the same version of the mod (0.4.0 and newer can't connect to 0.3.x or older).
 
 ## Commands
@@ -76,11 +78,11 @@ In single player the world owner can change settings even with cheats off.
 
 ## Config
 
-`config/craftersahead-server.toml`, created on first world load. Can also be edited in-game on the window's settings page, through the NeoForge mod config screen or with `/craftersahead config`. The window setting `windowNeedsClipboard` is changed on the settings page, in the file or the config screen, not by the command.
+`saves/<world>/serverconfig/craftersahead-server.toml` (on a dedicated server: `world/serverconfig/`), created on first world load. Can also be edited in-game on the window's settings page or with `/craftersahead config` (Forge 1.20.1 has no in-game mod config screen). The window setting `windowNeedsClipboard` is changed on the settings page, or in the file, not by the command.
 
 ## Building from source
 
-Requires JDK 21.
+Requires JDK 17 or newer (the build uses a Java 17 toolchain). Unit tests run only on the `main` branch: they need NeoForge's in-game test runner.
 
 ```
 ./gradlew build

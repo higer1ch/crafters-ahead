@@ -15,7 +15,7 @@ import com.minecolonies.core.colony.buildings.workerbuildings.BuildingMiner;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraft.server.MinecraftServer;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -57,8 +57,8 @@ public final class AheadRequester
         }
     }
 
-    /** Вызывается NeoForge каждый серверный тик (20 раз в секунду). Работаем раз в Config.checkIntervalTicks(). */
-    public static void onServerTick(final ServerTickEvent.Post event)
+    /** Вызывается каждый серверный тик (конец тика) (20 раз в секунду). Работаем раз в Config.checkIntervalTicks(). */
+    public static void onServerTick(final MinecraftServer server)
     {
         if (brokenByUpdate)
         {
@@ -288,7 +288,7 @@ public final class AheadRequester
             }
 
             // Страховка: автоматика недавно уже заказывала этот предмет этому строителю
-            if (onlyFreeCrafter && recent.stream().anyMatch(r -> ItemStack.isSameItemSameComponents(r.stack(), stack)))
+            if (onlyFreeCrafter && recent.stream().anyMatch(r -> ItemStack.isSameItemSameTags(r.stack(), stack)))
             {
                 if (dry) reporter.item(stack, res.getAmount(), w("cooldown", cooldown / 20));
                 continue;

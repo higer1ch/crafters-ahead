@@ -9,9 +9,6 @@ import com.minecolonies.core.colony.buildings.AbstractBuildingStructureBuilder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -35,25 +32,8 @@ public final class WhyNetwork
 {
     private WhyNetwork() {}
 
-    public static void register(final RegisterPayloadHandlersEvent event)
+    static void onRequest(final WhyPayloads.Request request, final ServerPlayer player)
     {
-        // Версия сети: "3" — окно «Настройки» (0.4.0); "2" — вкладки (0.3.0). Клиент и сервер с разными версиями не соединятся
-        final PayloadRegistrar registrar = event.registrar("3");
-        SettingsNetwork.register(registrar);
-        registrar.playToServer(WhyPayloads.Request.TYPE, WhyPayloads.Request.CODEC, WhyNetwork::onRequest);
-        registrar.playToServer(WhyPayloads.SetAuto.TYPE, WhyPayloads.SetAuto.CODEC, WhyNetwork::onSetAuto);
-        registrar.playToServer(WhyPayloads.Blacklist.TYPE, WhyPayloads.Blacklist.CODEC, WhyNetwork::onBlacklist);
-        // Обработчик ответа — на клиенте. Класс окна загружается только когда пакет реально пришёл,
-        // а приходит он только клиенту, так что выделенному серверу клиентские классы не нужны.
-        registrar.playToClient(WhyPayloads.Data.TYPE, WhyPayloads.Data.CODEC, (data, ctx) -> CraftersAheadClient.openWhy(data));
-    }
-
-    private static void onRequest(final WhyPayloads.Request request, final IPayloadContext ctx)
-    {
-        if (!(ctx.player() instanceof ServerPlayer player))
-        {
-            return;
-        }
         // Не чаще раза в секунду на игрока: зажатая клавиша не должна гонять полный проход по колонии каждый тик
         final long now = player.serverLevel().getGameTime();
         final Long last = LAST_REQUEST.get(player.getUUID());
@@ -79,7 +59,7 @@ public final class WhyNetwork
         // Ошибка в обработчике пакета выкидывает игрока из мира — окно того не стоит
         try
         {
-            ctx.reply(collect(player));
+            Net.reply(player, collect(player));
         }
         catch (final RuntimeException | LinkageError e)
         {
@@ -89,12 +69,8 @@ public final class WhyNetwork
     }
 
     /** Кнопка автоматики: только оператору (как /craftersahead auto on|off), в ответ — обновлённое окно. */
-    private static void onSetAuto(final WhyPayloads.SetAuto request, final IPayloadContext ctx)
+    static void onSetAuto(final WhyPayloads.SetAuto request, final ServerPlayer player)
     {
-        if (!(ctx.player() instanceof ServerPlayer player))
-        {
-            return;
-        }
         if (!ShowCommand.isOp(player))
         {
             player.displayClientMessage(Component.translatable("craftersahead.gui.why.no_permission"), true);
@@ -103,7 +79,7 @@ public final class WhyNetwork
         try
         {
             AheadRequester.setAutoEnabled(request.enabled());
-            ctx.reply(collect(player));
+            Net.reply(player, collect(player));
         }
         catch (final RuntimeException | LinkageError e)
         {
@@ -116,12 +92,8 @@ public final class WhyNetwork
      * «Исключения» из окна: только оператору (как /craftersahead blacklist add|remove).
      * Добавляется то, что у игрока в главной руке, — это смотрит сервер, клиенту не верим.
      */
-    private static void onBlacklist(final WhyPayloads.Blacklist request, final IPayloadContext ctx)
+    static void onBlacklist(final WhyPayloads.Blacklist request, final ServerPlayer player)
     {
-        if (!(ctx.player() instanceof ServerPlayer player))
-        {
-            return;
-        }
         if (!ShowCommand.isOp(player))
         {
             player.displayClientMessage(Component.translatable("craftersahead.gui.why.no_permission"), true);
@@ -161,7 +133,7 @@ public final class WhyNetwork
             Config.BLACKLIST.set(list);
             Config.BLACKLIST.save();
             player.displayClientMessage(ShowCommand.t(request.add() ? "blacklist.added" : "blacklist.removed", shown), true);
-            ctx.reply(collect(player));
+            Net.reply(player, collect(player));
         }
         catch (final RuntimeException | LinkageError e)
         {

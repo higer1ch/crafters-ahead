@@ -20,30 +20,30 @@ Idle MineColonies crafters pre-craft materials for your builders' current constr
 # crafter jobs), so a big MineColonies update may break it - see README.
 
 [[dependencies.${mod_id}]]
-    modId="neoforge"
-    type="required"
-    versionRange="[21.1.265,)"
+    modId="forge"
+    mandatory=true
+    versionRange="[47.4,)"
     ordering="NONE"
     side="BOTH"
 
 [[dependencies.${mod_id}]]
     modId="minecraft"
-    type="required"
+    mandatory=true
     versionRange="${minecraft_version_range}"
     ordering="NONE"
     side="BOTH"
 
 [[dependencies.${mod_id}]]
     modId="minecolonies"
-    type="required"
-    versionRange="[1.1.1349-1.21.1-snapshot,)"
+    mandatory=true
+    versionRange="[1.20.1-1.1.1323-snapshot,)"
     ordering="AFTER"
     side="BOTH"
 
 # The "Crafting ahead" window is a BlockUI window (BlockUI comes with MineColonies)
 [[dependencies.${mod_id}]]
     modId="blockui"
-    type="required"
-    versionRange="[1.0.211-1.21.1-snapshot,)"
+    mandatory=true
+    versionRange="[1.20.1-1.0.194-snapshot,)"
     ordering="AFTER"
     side="CLIENT"

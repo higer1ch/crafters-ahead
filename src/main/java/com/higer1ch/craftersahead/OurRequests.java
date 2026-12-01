@@ -8,7 +8,6 @@ import com.minecolonies.api.colony.requestsystem.request.RequestState;
 import com.minecolonies.api.colony.requestsystem.token.IToken;
 import com.minecolonies.api.colony.requestsystem.token.StandardToken;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.world.item.ItemStack;
@@ -74,7 +73,7 @@ final class OurRequests
     }
 
     /** Все наши заказы — в NBT для файла мира. */
-    static ListTag saveAll(final HolderLookup.Provider provider)
+    static ListTag saveAll()
     {
         final ListTag list = new ListTag();
         for (final Map.Entry<BuilderKey, List<IToken<?>>> e : OUR_REQUESTS.entrySet())
@@ -93,7 +92,7 @@ final class OurRequests
                 tag.putLong("time", info.gameTime());
                 // Количество — отдельным числом: предмет в NBT нельзя записать больше 99 штук
                 // (заказ на 134 ступеньки ронял сохранение мира, 26.11)
-                tag.put("stack", info.stack().copyWithCount(1).save(provider));
+                tag.put("stack", info.stack().copyWithCount(1).save(new CompoundTag()));
                 tag.putInt("count", info.stack().getCount());
                 list.add(tag);
             }
@@ -102,9 +101,9 @@ final class OurRequests
     }
 
     /** Один заказ из файла мира — обратно в память. */
-    static void restore(final CompoundTag tag, final HolderLookup.Provider provider)
+    static void restore(final CompoundTag tag)
     {
-        final ItemStack stack = ItemStack.parseOptional(provider, tag.getCompound("stack"));
+        final ItemStack stack = ItemStack.of(tag.getCompound("stack"));
         if (tag.contains("count"))
         {
             stack.setCount(tag.getInt("count"));

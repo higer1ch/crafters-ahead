@@ -7,21 +7,17 @@ import com.minecolonies.core.client.gui.modules.building.WindowBuilderResModule;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.gui.ConfigurationScreen;
-import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.client.event.ScreenEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Только для клиента (игры с окном): кнопка «Настройки» у мода в меню «Моды» и окно «Заказы наперёд».
+ * Только для клиента (игры с окном): клавиша и кнопка в хижине строителя, окно «Заказы наперёд».
  * Отдельный класс — чтобы на выделенном сервере, где нет экранов, он вообще не загружался.
  */
 public final class CraftersAheadClient
@@ -32,15 +28,12 @@ public final class CraftersAheadClient
 
     private CraftersAheadClient() {}
 
-    public static void init(final ModContainer modContainer, final IEventBus modEventBus)
+    public static void init(final IEventBus modEventBus)
     {
-        // Встроенный экран настроек NeoForge: сам строит переключатели и поля по Config.SPEC.
-        // Серверные настройки (наши) доступны в нём, когда открыт одиночный мир (Esc → Моды → Crafters Ahead → Настройки).
-        modContainer.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
-
+        // Экрана настроек в Forge 1.20.1 из коробки нет — настройки меняются в окне мода (шестерёнка) и командой
         modEventBus.addListener((RegisterKeyMappingsEvent event) -> event.register(OPEN_WHY));
-        NeoForge.EVENT_BUS.addListener(CraftersAheadClient::onClientTick);
-        NeoForge.EVENT_BUS.addListener(CraftersAheadClient::onScreenInit);
+        MinecraftForge.EVENT_BUS.addListener(CraftersAheadClient::onClientTick);
+        MinecraftForge.EVENT_BUS.addListener(CraftersAheadClient::onScreenInit);
     }
 
     private static final String HUT_BUTTON_ID = "craftersahead_why";
@@ -71,12 +64,12 @@ public final class CraftersAheadClient
             final ButtonImage button = new ButtonImage();
             button.setID(HUT_BUTTON_ID);
             // Мини-кнопка MineColonies с иконкой молотка; при наведении — светлее
-            button.setImage(ResourceLocation.fromNamespaceAndPath(CraftersAhead.MOD_ID, "textures/gui/button_why.png"));
-            button.setImageHighlight(ResourceLocation.fromNamespaceAndPath(CraftersAhead.MOD_ID, "textures/gui/button_why_highlight.png"));
+            button.setImage(new ResourceLocation(CraftersAhead.MOD_ID, "textures/gui/button_why.png"), false);
+            button.setImageHighlight(new ResourceLocation(CraftersAhead.MOD_ID, "textures/gui/button_why_highlight.png"), false);
             button.setSize(14, 15);
             // Внутри листа (бумага — x 9..182, с рваным краем), слева от заголовка (он с x=30)
             button.setPosition(14, 11);
-            button.setHandler(b -> PacketDistributor.sendToServer(new WhyPayloads.Request(true)));
+            button.setHandler(b -> Net.toServer(new WhyPayloads.Request(true)));
             window.addChild(button);
             // Подсказку — только после добавления: BlockUI требует, чтобы у кнопки уже было окно
             PaneBuilders.singleLineTooltip(Component.translatable("craftersahead.gui.why.title"), button);
@@ -90,14 +83,18 @@ public final class CraftersAheadClient
     }
 
     /** Нажали клавишу в игре (не в чате и не в другом окне) — просим у сервера данные для окна. */
-    private static void onClientTick(final ClientTickEvent.Post event)
+    private static void onClientTick(final TickEvent.ClientTickEvent event)
     {
+        if (event.phase != TickEvent.Phase.END)
+        {
+            return;
+        }
         while (OPEN_WHY.consumeClick())
         {
             final Minecraft mc = Minecraft.getInstance();
             if (mc.player != null && mc.screen == null)
             {
-                PacketDistributor.sendToServer(new WhyPayloads.Request(false));
+                Net.toServer(new WhyPayloads.Request(false));
             }
         }
     }

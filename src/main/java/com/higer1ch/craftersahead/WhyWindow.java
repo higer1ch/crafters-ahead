@@ -12,7 +12,6 @@ import com.ldtteam.blockui.views.ScrollingList;
 import com.ldtteam.blockui.views.View;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -26,15 +25,15 @@ import java.util.Set;
  */
 public final class WhyWindow extends BOWindow
 {
-    private static final ResourceLocation LAYOUT = ResourceLocation.fromNamespaceAndPath(CraftersAhead.MOD_ID, "gui/why.xml");
+    private static final ResourceLocation LAYOUT = new ResourceLocation(CraftersAhead.MOD_ID, "gui/why.xml");
 
     /** Какие строители свёрнуты (вкладка + текст заголовка) — помним, пока игра запущена. */
     private static final Set<String> COLLAPSED = new HashSet<>();
 
     /** Вкладка — кнопка MineColonies builder_button_medium, суженная до 72 px (вырезана середина, рамка цела). */
-    private static final ResourceLocation TAB = ResourceLocation.fromNamespaceAndPath(CraftersAhead.MOD_ID, "textures/gui/tab.png");
+    private static final ResourceLocation TAB = new ResourceLocation(CraftersAhead.MOD_ID, "textures/gui/tab.png");
     /** Неактивная вкладка: то же, светлая и серая кнопки пополам (серая целиком слишком тёмная на бумаге). */
-    private static final ResourceLocation TAB_INACTIVE = ResourceLocation.fromNamespaceAndPath(CraftersAhead.MOD_ID, "textures/gui/tab_inactive.png");
+    private static final ResourceLocation TAB_INACTIVE = new ResourceLocation(CraftersAhead.MOD_ID, "textures/gui/tab_inactive.png");
 
     private static final int TAB_BUILDS = 0;
     private static final int TAB_ORDERS = 1;
@@ -77,9 +76,9 @@ public final class WhyWindow extends BOWindow
         final ButtonImage settings = findPaneOfTypeByID("settings", ButtonImage.class);
         if (settings != null)
         {
-            settings.setImageHighlight(ResourceLocation.fromNamespaceAndPath(CraftersAhead.MOD_ID, "textures/gui/icon_settings_highlight.png"));
+            settings.setImageHighlight(new ResourceLocation(CraftersAhead.MOD_ID, "textures/gui/icon_settings_highlight.png"), false);
             // Без подсказки: она оставалась висеть поверх страницы настроек после переключения
-            settings.setHandler(b -> PacketDistributor.sendToServer(new SettingsPayloads.Request()));
+            settings.setHandler(b -> Net.toServer(new SettingsPayloads.Request()));
         }
         tabBuilds = findPaneOfTypeByID("tab_builds", ButtonImage.class);
         tabOrders = findPaneOfTypeByID("tab_orders", ButtonImage.class);
@@ -105,7 +104,7 @@ public final class WhyWindow extends BOWindow
         {
             // Как заголовок окна — синим, при наведении темнее; слово «включена/выключена» всё равно зелёное/красное
             autoToggle.setColors(0xFF1F3F9F, 0xFF0A1A5A, 0xFF7F7F7F);
-            autoToggle.setHandler(b -> PacketDistributor.sendToServer(new WhyPayloads.SetAuto(!this.data.autoEnabled())));
+            autoToggle.setHandler(b -> Net.toServer(new WhyPayloads.SetAuto(!this.data.autoEnabled())));
         }
 
         list = findPaneOfTypeByID("rows", ScrollingList.class);
@@ -144,7 +143,8 @@ public final class WhyWindow extends BOWindow
             holder.setSize(getWidth(), getHeight());
             holder.setPosition(0, 0);
             addChild(holder);
-            settingsRoot = Loader.createFromXMLFile(SettingsPage.LAYOUT, holder);
+            Loader.createFromXMLFile(SettingsPage.LAYOUT, holder);
+            settingsRoot = holder;
             settingsPage = new SettingsPage(settingsRoot, settings, this::showOrders);
         }
         else
@@ -184,7 +184,7 @@ public final class WhyWindow extends BOWindow
         {
             mainPage.setVisible(true);
         }
-        PacketDistributor.sendToServer(new WhyPayloads.Request(true));
+        Net.toServer(new WhyPayloads.Request(true));
     }
 
     /**
@@ -266,8 +266,8 @@ public final class WhyWindow extends BOWindow
         {
             return;
         }
-        tab.setImage(active ? TAB : TAB_INACTIVE);
-        tab.setImageHighlight(active ? TAB : TAB_INACTIVE);
+        tab.setImage(active ? TAB : TAB_INACTIVE, false);
+        tab.setImageHighlight(active ? TAB : TAB_INACTIVE, false);
         tab.setColors(active ? 0xFF1F3F9F : 0xFF4A4A4A, 0xFF3F7F1F, 0xFF7F7F7F);
     }
 
@@ -387,7 +387,7 @@ public final class WhyWindow extends BOWindow
                 // Та же плашка, что у строителя, но действие: добавить в «Исключения» предмет из главной руки
                 toggle.setText(Component.translatable("craftersahead.gui.blacklist.add"));
                 toggle.setColors(0xFF2F6F1F, 0xFF1F3F9F, 0xFF7F7F7F);
-                toggle.setHandler(b -> PacketDistributor.sendToServer(new WhyPayloads.Blacklist(true, "")));
+                toggle.setHandler(b -> Net.toServer(new WhyPayloads.Blacklist(true, "")));
             }
             case ENTRY ->
             {
@@ -401,7 +401,7 @@ public final class WhyWindow extends BOWindow
                     : Component.literal("§8" + entry));
                 remove.setText(Component.literal("✕"));
                 remove.setColors(0xFFAA0000, 0xFFFF3333, 0xFF7F7F7F);
-                remove.setHandler(b -> PacketDistributor.sendToServer(new WhyPayloads.Blacklist(false, entry)));
+                remove.setHandler(b -> Net.toServer(new WhyPayloads.Blacklist(false, entry)));
             }
         }
     }

@@ -1,6 +1,6 @@
 plugins {
     id 'java-library'
-    id 'net.neoforged.moddev' version '2.0.148'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.149'
     id 'idea'
 }
 
@@ -19,10 +19,10 @@ base {
 }
 
 // Mojang ships Java 21 to end users in 1.21.1, so mods should target Java 21.
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
-neoForge {
-    version = project.neo_version
+legacyForge {
+    version = project.forge_version
 
     parchment {
         mappingsVersion = project.parchment_mappings_version
@@ -34,7 +34,6 @@ neoForge {
             client()
             // Тестовый ник (оператор на тестовом сервере)
             programArguments.addAll '--username', 'Dev1'
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
         // Второй игрок для тестов на сервере: gradlew runClient2 (своя папка, ник Dev2 — обычный игрок)
@@ -42,7 +41,6 @@ neoForge {
             client()
             gameDirectory = project.file('run-client2')
             programArguments.addAll '--username', 'Dev2'
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
         server {
@@ -50,7 +48,6 @@ neoForge {
             // Своя папка, чтобы сервер и клиент могли работать одновременно
             gameDirectory = project.file('run-server')
             programArgument '--nogui'
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
         configureEach {
@@ -66,33 +63,28 @@ neoForge {
     }
 
     // Автотесты JUnit (src/test/java): запускаются с загруженной игрой без окна — gradlew test
-    unitTest {
-        enable()
-        testedMod = mods."${mod_id}"
-    }
 }
 
-configurations {
-    runtimeClasspath.extendsFrom localRuntime
-}
 
 dependencies {
-    // MineColonies — нужен и для компиляции, и в тестовой игре
-    implementation "com.ldtteam:minecolonies:${minecolonies_version}"
-    // BlockUI — окна в стиле MineColonies (окно «Заказы наперёд»). Игрок ставит его вместе с MineColonies.
-    // В тестовую игру Maven сам подтягивает от MineColonies более старую 1.0.199, а мод требует 1.0.211
-    // (на ней проверен) — поэтому кладём в тестовую игру именно 1.0.211.
-    compileOnly "com.ldtteam:blockui:1.0.211-1.21.1-snapshot"
-    localRuntime "com.ldtteam:blockui:1.0.211-1.21.1-snapshot"
+    // mod*-конфигурации: моды 1.20.1 собраны в SRG-именах, их надо перемаппить
+    modImplementation "com.ldtteam:minecolonies:${minecolonies_version}"
+    // Окна мода — на BlockUI (приходит вместе с MineColonies)
+    modCompileOnly "com.ldtteam:blockui:${blockui_version}"
+    // Для тестового запуска: Maven-описание MineColonies 1.20.1 не тянет свои зависимости
+    modRuntimeOnly "com.ldtteam:blockui:${blockui_version}"
+    modRuntimeOnly "com.ldtteam:domum_ornamentum:${domum_version}:universal"
+    modRuntimeOnly "com.ldtteam:structurize:${structurize_version}"
+    modRuntimeOnly "com.ldtteam:multipiston:${multipiston_version}"
 
-    // Автотесты
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-tasks.named('test') {
-    useJUnitPlatform()
-}
+// Юнит-тесты (src/test) запускаются внутри загруженной игры — это умеет только NeoForge-плагин (ветка main).
+// Логика у веток общая, поэтому на ветке 1.20.1 тесты не собираются и не запускаются: их гоняет main
+tasks.named('compileTestJava') { enabled = false }
+tasks.named('test') { enabled = false }
 
 // GPL: текст лицензии — внутрь jar (имя берём заранее: внутри rename{} нельзя трогать project из-за кэша конфигурации)
 def licenseName = "LICENSE_${mod_id}"
@@ -107,7 +99,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
     var replaceProperties = [
             minecraft_version      : minecraft_version,
             minecraft_version_range: minecraft_version_range,
-            neo_version            : neo_version,
+            forge_version          : forge_version,
             loader_version_range   : loader_version_range,
             mod_id                 : mod_id,
             mod_name               : mod_name,
@@ -120,7 +112,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
     into "build/generated/sources/modMetadata"
 }
 sourceSets.main.resources.srcDir generateModMetadata
-neoForge.ideSyncTask generateModMetadata
+legacyForge.ideSyncTask generateModMetadata
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'

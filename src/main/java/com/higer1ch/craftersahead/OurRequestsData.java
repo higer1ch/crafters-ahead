@@ -1,6 +1,5 @@
 package com.higer1ch.craftersahead;
 
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -18,8 +17,6 @@ public class OurRequestsData extends SavedData
 {
     private static final String NAME = CraftersAhead.MOD_ID;
 
-    private static final Factory<OurRequestsData> FACTORY = new Factory<>(OurRequestsData::new, OurRequestsData::load, null);
-
     /** Текущий сервер (одиночный мир или выделенный) — чтобы помечать данные к сохранению. */
     private static MinecraftServer server;
 
@@ -28,7 +25,7 @@ public class OurRequestsData extends SavedData
     {
         server = srv;
         OurRequests.clearTracking();
-        get(); // при первом обращении NeoForge читает файл и вызывает load()
+        get(); // при первом обращении игра читает файл и вызывает load()
         CraftersAhead.LOGGER.info("Crafters Ahead: loaded {} tracked requests from save", OurRequests.trackedCount());
     }
 
@@ -60,23 +57,23 @@ public class OurRequestsData extends SavedData
         {
             return null;
         }
-        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+        return server.overworld().getDataStorage().computeIfAbsent(OurRequestsData::load, OurRequestsData::new, NAME);
     }
 
-    private static OurRequestsData load(final CompoundTag tag, final HolderLookup.Provider provider)
+    private static OurRequestsData load(final CompoundTag tag)
     {
         final ListTag list = tag.getList("requests", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++)
         {
-            OurRequests.restore(list.getCompound(i), provider);
+            OurRequests.restore(list.getCompound(i));
         }
         return new OurRequestsData();
     }
 
     @Override
-    public @NotNull CompoundTag save(final @NotNull CompoundTag tag, final HolderLookup.@NotNull Provider provider)
+    public @NotNull CompoundTag save(final @NotNull CompoundTag tag)
     {
-        tag.put("requests", OurRequests.saveAll(provider));
+        tag.put("requests", OurRequests.saveAll());
         return tag;
     }
 }

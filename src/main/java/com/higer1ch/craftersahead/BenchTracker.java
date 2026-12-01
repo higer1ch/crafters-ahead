@@ -162,9 +162,9 @@ public final class BenchTracker
         for (final ICitizenData citizen : builder.getAllAssignedCitizen())
         {
             final IJob<?> job = citizen.getJob();
-            if (job != null && job.getWorkerAI() instanceof ITickingStateAI ai)
+            if (job != null && job.getWorkerAI() != null)
             {
-                return ai.getState();
+                return job.getWorkerAI().getState();
             }
         }
         return null;

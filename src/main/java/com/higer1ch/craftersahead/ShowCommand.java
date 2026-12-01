@@ -15,7 +15,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import java.util.ArrayList;
 import java.util.List;
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -342,7 +342,7 @@ public class ShowCommand
     }
 
     /** /craftersahead config <параметр> <значение> — изменить и сохранить в config/craftersahead-server.toml. */
-    private static int configSet(final CommandContext<CommandSourceStack> ctx, final ModConfigSpec.IntValue value, final int newValue)
+    private static int configSet(final CommandContext<CommandSourceStack> ctx, final ForgeConfigSpec.IntValue value, final int newValue)
     {
         if (!Config.SPEC.isLoaded())
         {
@@ -378,7 +378,7 @@ public class ShowCommand
     /** /craftersahead config crafter <здание> on|off — разрешить/запретить заказывать у этого ремесленника. */
     private static int crafterSet(final CommandContext<CommandSourceStack> ctx, final String id, final boolean allowed)
     {
-        final ModConfigSpec.BooleanValue value = Config.CRAFTERS.get(id);
+        final ForgeConfigSpec.BooleanValue value = Config.CRAFTERS.get(id);
         if (value == null)
         {
             ctx.getSource().sendFailure(t("no_such_crafter", id, String.join(", ", Config.CRAFTERS.keySet())));
@@ -388,7 +388,7 @@ public class ShowCommand
     }
 
     /** /craftersahead config mines on|off — то же, что configSet, для включателей. */
-    private static int configSetBool(final CommandContext<CommandSourceStack> ctx, final ModConfigSpec.BooleanValue value, final boolean newValue)
+    private static int configSetBool(final CommandContext<CommandSourceStack> ctx, final ForgeConfigSpec.BooleanValue value, final boolean newValue)
     {
         if (!Config.SPEC.isLoaded())
         {

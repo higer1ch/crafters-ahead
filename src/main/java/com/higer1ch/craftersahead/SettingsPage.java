@@ -12,7 +12,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -29,7 +28,7 @@ import java.util.Set;
  */
 public final class SettingsPage
 {
-    static final ResourceLocation LAYOUT = ResourceLocation.fromNamespaceAndPath(CraftersAhead.MOD_ID, "gui/settings.xml");
+    static final ResourceLocation LAYOUT = new ResourceLocation(CraftersAhead.MOD_ID, "gui/settings.xml");
 
     /**
      * Группы, свёрнутые не так, как по умолчанию (помним до выхода из игры). По умолчанию «Общие» развёрнуты,
@@ -70,7 +69,7 @@ public final class SettingsPage
         final ButtonImage backButton = root.findPaneOfTypeByID("back", ButtonImage.class);
         if (backButton != null)
         {
-            backButton.setImageHighlight(ResourceLocation.fromNamespaceAndPath(CraftersAhead.MOD_ID, "textures/gui/icon_back_highlight.png"));
+            backButton.setImageHighlight(new ResourceLocation(CraftersAhead.MOD_ID, "textures/gui/icon_back_highlight.png"), false);
             backButton.setHandler(b -> back.run());
         }
         hint = root.findPaneOfTypeByID("hint", Text.class);
@@ -309,7 +308,7 @@ public final class SettingsPage
 
     private static void send(final String key, final int value)
     {
-        PacketDistributor.sendToServer(new SettingsPayloads.Set(key, value));
+        Net.toServer(new SettingsPayloads.Set(key, value));
     }
 
     /** «30 с», «20 мин»; у 0 бывает свой текст («никогда», «выкл») — ключ unit + ".zero". */
