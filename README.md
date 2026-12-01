@@ -10,7 +10,7 @@ In MineColonies a builder asks crafters for materials only when he reaches the s
 
 ## Test results
 
-Same colony template, same building (Residence level 1, Medieval Spruce style), in-game minutes. 10 runs without the mod, 6 with version 0.5.0:
+Same colony template, same building (Residence level 1, Medieval Spruce style), in-game minutes. 10 runs without the mod, 6 with version 0.5.0 (measured on Minecraft 1.21.1 / NeoForge):
 
 | | Without mod | With mod | Change |
 |---|---|---|---|
@@ -57,7 +57,7 @@ Other players see the same data, read-only. The server checks the permission its
 
 ## Installation
 
-1. Install Forge 47.4 or newer for Minecraft 1.20.1.
+1. Install Forge 47.4 or newer for Minecraft 1.20.1. NeoForge for 1.20.1 is not supported (it reports itself as Forge 47.1, below the tested version).
 2. Install **MineColonies** (required; tested with 1.20.1-1.1.1323) with its libraries. The window needs **BlockUI 1.20.1-1.0.194 or newer** on the client.
 3. Put the Crafters Ahead jar into the `mods` folder, **on both the server and the client**. The server and the players should use the same version of the mod (0.4.0 and newer can't connect to 0.3.x or older).
 
@@ -82,7 +82,7 @@ In single player the world owner can change settings even with cheats off.
 
 ## Building from source
 
-Requires JDK 17 or newer (the build uses a Java 17 toolchain). Unit tests run only on the `main` branch: they need NeoForge's in-game test runner.
+Requires JDK 17 or newer (the build uses a Java 17 toolchain). On this branch `./gradlew test` runs only the packet encoding tests; the other unit tests need NeoForge's in-game test runner and run on the `main` branch.
 
 ```
 ./gradlew build

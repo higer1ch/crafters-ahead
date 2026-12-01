@@ -18,7 +18,7 @@ base {
     archivesName = mod_id
 }
 
-// Mojang ships Java 21 to end users in 1.21.1, so mods should target Java 21.
+// Minecraft 1.20.1 runs on Java 17, so the mod targets Java 17.
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 legacyForge {
@@ -46,7 +46,8 @@ legacyForge {
         server {
             server()
             // Своя папка, чтобы сервер и клиент могли работать одновременно
-            gameDirectory = project.file('run-server')
+            // Не run-server: там мир версии 1.21.1 (ветка main), 1.20.1 его не откроет
+            gameDirectory = project.file('run-server-1.20.1')
             programArgument '--nogui'
         }
 
@@ -62,7 +63,7 @@ legacyForge {
         }
     }
 
-    // Автотесты JUnit (src/test/java): запускаются с загруженной игрой без окна — gradlew test
+    // Автотесты JUnit (src/test/java) — gradlew test; на этой ветке только те, которым не нужна загруженная игра
 }
 
 
@@ -81,10 +82,20 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-// Юнит-тесты (src/test) запускаются внутри загруженной игры — это умеет только NeoForge-плагин (ветка main).
-// Логика у веток общая, поэтому на ветке 1.20.1 тесты не собираются и не запускаются: их гоняет main
-tasks.named('compileTestJava') { enabled = false }
-tasks.named('test') { enabled = false }
+// Тесты из main (Config, OurRequests, SettingsNetwork, Smoke) запускаются внутри загруженной игры — это умеет
+// только NeoForge-плагин, и они написаны под API 1.21.1. Логика отбора у веток общая, их гоняет main.
+// Здесь — только тесты кода, который в 1.20.1 свой и игры не требует: кодирование сетевых пакетов
+sourceSets.test.java {
+    exclude '**/ConfigTest.java', '**/OurRequestsTest.java', '**/SettingsNetworkTest.java', '**/SmokeTest.java'
+}
+// Классы игры (FriendlyByteBuf, Netty) — те же, что у основного кода; без загрузки самой игры
+sourceSets.test {
+    compileClasspath += sourceSets.main.compileClasspath
+    runtimeClasspath += sourceSets.main.runtimeClasspath
+}
+tasks.named('test') {
+    useJUnitPlatform()
+}
 
 // GPL: текст лицензии — внутрь jar (имя берём заранее: внутри rename{} нельзя трогать project из-за кэша конфигурации)
 def licenseName = "LICENSE_${mod_id}"
@@ -94,7 +105,7 @@ tasks.named('jar', Jar).configure {
     }
 }
 
-// Подставляет версию, имя и т. п. из gradle.properties в src/main/templates (neoforge.mods.toml)
+// Подставляет версию, имя и т. п. из gradle.properties в src/main/templates (mods.toml)
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
     var replaceProperties = [
             minecraft_version      : minecraft_version,

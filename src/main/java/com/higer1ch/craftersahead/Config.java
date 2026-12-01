@@ -12,9 +12,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Настройки мода. Тип SERVER — в NeoForge 1.21.1 файл лежит в общей папке: config/craftersahead-server.toml
- * (одни на все миры сборки). Создаётся сам при первом запуске мира, менять можно в любом текстовом редакторе
- * (при закрытой игре).
+ * Настройки мода. Тип SERVER — в Forge 1.20.1 файл лежит в папке мира: saves/<мир>/serverconfig/craftersahead-server.toml
+ * (на выделенном сервере — world/serverconfig/). Создаётся сам при первом запуске мира, менять можно в любом
+ * текстовом редакторе (при закрытой игре).
  */
 public final class Config
 {

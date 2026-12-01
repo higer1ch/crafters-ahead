@@ -90,8 +90,8 @@ final class OurRequests
                 tag.putLong("pos", e.getKey().pos().asLong());
                 tag.putUUID("id", id);
                 tag.putLong("time", info.gameTime());
-                // Количество — отдельным числом: предмет в NBT нельзя записать больше 99 штук
-                // (заказ на 134 ступеньки ронял сохранение мира, 26.11)
+                // Количество — отдельным числом: так было нужно в 1.21.1 (предмет в NBT там не больше 99 штук,
+                // заказ на 134 ступеньки ронял сохранение мира, 26.11); формат сохранения у веток общий
                 tag.put("stack", info.stack().copyWithCount(1).save(new CompoundTag()));
                 tag.putInt("count", info.stack().getCount());
                 list.add(tag);

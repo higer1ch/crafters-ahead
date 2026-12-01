@@ -341,7 +341,7 @@ public class ShowCommand
         return 1;
     }
 
-    /** /craftersahead config <параметр> <значение> — изменить и сохранить в config/craftersahead-server.toml. */
+    /** /craftersahead config <параметр> <значение> — изменить и сохранить в serverconfig/craftersahead-server.toml мира. */
     private static int configSet(final CommandContext<CommandSourceStack> ctx, final ForgeConfigSpec.IntValue value, final int newValue)
     {
         if (!Config.SPEC.isLoaded())

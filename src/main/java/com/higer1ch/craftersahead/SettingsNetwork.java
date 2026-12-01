@@ -10,7 +10,7 @@ import java.util.Map;
 
 /**
  * Окно «Настройки» на сервере: какие настройки показать, и смена одной из них оператором.
- * Те же значения, что у /craftersahead config и в config/craftersahead-server.toml.
+ * Те же значения, что у /craftersahead config и в serverconfig/craftersahead-server.toml мира.
  */
 public final class SettingsNetwork
 {

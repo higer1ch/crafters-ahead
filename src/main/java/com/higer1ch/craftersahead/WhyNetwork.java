@@ -189,8 +189,12 @@ public final class WhyNetwork
     /** Когда игрок последний раз запрашивал окно (игровое время), чтобы не чаще раза в секунду. */
     private static final Map<UUID, Long> LAST_REQUEST = new HashMap<>();
 
-    /** Больше строк в один пакет не кладём: огромная колония не должна превысить лимит размера пакета. */
-    private static final int MAX_ROWS = 1000;
+    /**
+     * Больше строк на вкладку не кладём: огромная колония не должна превысить лимит размера пакета.
+     * В Forge 1.20.1 пакет сервер → клиент не делится на части и ограничен 1 МБ (NeoForge 1.21 делит сам),
+     * а вкладок три, и у предметов бывает NBT, — поэтому здесь лимит меньше, чем в версии для 1.21.1 (1000).
+     */
+    private static final int MAX_ROWS = 300;
 
     private static boolean hasClipboard(final ServerPlayer player)
     {
