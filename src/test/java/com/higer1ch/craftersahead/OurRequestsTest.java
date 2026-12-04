@@ -49,7 +49,11 @@ class OurRequestsTest
     void reset()
     {
         OurRequests.clearTracking();
+        CANCELLED.clear();
     }
+
+    /** Какие запросы заглушка менеджера запросов «отменила». */
+    private static final List<IToken<?>> CANCELLED = new ArrayList<>();
 
     /** Сохранить всё, забыть и прочитать обратно — как при перезапуске мира. */
     private static void saveAndReload()
@@ -240,12 +244,22 @@ class OurRequestsTest
                   final RequestState state = states.get(token);
                   return state == null ? null : fakeRequest(state);
               }
+              if (m.getName().equals("updateRequestState"))
+              {
+                  CANCELLED.add((IToken<?>) a[0]);
+                  assertEquals(RequestState.CANCELLED, a[1]);
+                  return null;
+              }
               throw new UnsupportedOperationException(m.getName());
           });
         return (IColony) Proxy.newProxyInstance(OurRequestsTest.class.getClassLoader(), new Class<?>[] {IColony.class}, (p, m, a) -> {
             if (m.getName().equals("getRequestManager"))
             {
                 return manager;
+            }
+            if (m.getName().equals("getID"))
+            {
+                return B1.colonyId();
             }
             throw new UnsupportedOperationException(m.getName());
         });
@@ -317,5 +331,51 @@ class OurRequestsTest
         assertTrue(OurRequests.OUR_REQUESTS.get(B1).isEmpty());
         assertEquals(List.of(other), OurRequests.OUR_REQUESTS.get(B2));
         assertTrue(OurRequests.CREATED.containsKey(other));
+    }
+
+    // ---------------------------------------------------------------- строители без стройки
+
+    @Test
+    void orphanRequestsAreCancelled()
+    {
+        // Стройку у B1 отменили: открытый заказ надо отменить, закрытый — просто забыть
+        final StandardToken open = new StandardToken(UUID.randomUUID());
+        final StandardToken done = new StandardToken(UUID.randomUUID());
+        OurRequests.add(B1, open, new ItemStack(Items.STONE, 8), 1L);
+        OurRequests.add(B1, done, new ItemStack(Items.STONE, 2), 1L);
+        final Map<IToken<?>, RequestState> states = new HashMap<>();
+        states.put(open, RequestState.IN_PROGRESS);
+        states.put(done, RequestState.COMPLETED);
+
+        OurRequests.cancelOrphans(fakeColony(states, Set.of()), Set.of());
+
+        assertEquals(List.of(open), CANCELLED);
+        assertFalse(OurRequests.OUR_REQUESTS.containsKey(B1));
+        assertTrue(OurRequests.CREATED.isEmpty());
+    }
+
+    @Test
+    void buildersWithBuildAreNotTouched()
+    {
+        final StandardToken t = new StandardToken(UUID.randomUUID());
+        OurRequests.add(B1, t, new ItemStack(Items.STONE, 8), 1L);
+
+        OurRequests.cancelOrphans(fakeColony(Map.of(t, RequestState.IN_PROGRESS), Set.of()), Set.of(B1.pos()));
+
+        assertTrue(CANCELLED.isEmpty());
+        assertEquals(List.of(t), OurRequests.OUR_REQUESTS.get(B1));
+    }
+
+    @Test
+    void orphansOfOtherColoniesAreNotTouched()
+    {
+        // Заглушка — колония B1; у B2 другая колония, её строители в этом проходе не проверяются
+        final StandardToken other = new StandardToken(UUID.randomUUID());
+        OurRequests.add(B2, other, new ItemStack(Items.STONE, 8), 1L);
+
+        OurRequests.cancelOrphans(fakeColony(Map.of(other, RequestState.IN_PROGRESS), Set.of()), Set.of());
+
+        assertTrue(CANCELLED.isEmpty());
+        assertEquals(List.of(other), OurRequests.OUR_REQUESTS.get(B2));
     }
 }

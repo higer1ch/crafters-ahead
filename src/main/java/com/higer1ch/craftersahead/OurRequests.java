@@ -18,6 +18,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -265,6 +266,50 @@ final class OurRequests
             RequestTrace.forget(token);
             it.remove();
             OurRequestsData.markDirty();
+        }
+    }
+
+    /**
+     * Заказы строителей, у которых больше нет стройки (её отменили или она закончилась), или самой хижины уже нет.
+     * Тик смотрит только строителей с заказом на стройку, поэтому такие заказы раньше не проверялись вовсе:
+     * ни очистки, ни таймаута — висели вечно и держали ремесленника (BACKLOG, 02.12).
+     * Закрытые просто забываем, открытые отменяем: строить их больше некуда.
+     *
+     * @param withWorkOrder позиции строителей этой колонии, у которых сейчас есть стройка
+     */
+    static void cancelOrphans(final IColony colony, final Set<BlockPos> withWorkOrder)
+    {
+        final Iterator<Map.Entry<BuilderKey, List<IToken<?>>>> entries = OUR_REQUESTS.entrySet().iterator();
+        while (entries.hasNext())
+        {
+            final Map.Entry<BuilderKey, List<IToken<?>>> e = entries.next();
+            if (e.getKey().colonyId() != colony.getID() || withWorkOrder.contains(e.getKey().pos()))
+            {
+                continue;
+            }
+            final List<IToken<?>> tokens = e.getValue();
+            cleanup(colony, tokens);
+            for (final IToken<?> token : tokens)
+            {
+                final Requested info = CREATED.remove(token);
+                try
+                {
+                    colony.getRequestManager().updateRequestState(token, RequestState.CANCELLED);
+                }
+                catch (final Exception ex)
+                {
+                    CraftersAhead.LOGGER.warn("[auto] failed to cancel request {}: {}", RequestTrace.shortId(token), ex.toString());
+                }
+                CraftersAhead.LOGGER.info("[auto] request {} ({}) cancelled: builder {} has no build any more", RequestTrace.shortId(token),
+                  info == null ? "?" : info.stack().getCount() + " x " + info.stack().getHoverName().getString(),
+                  e.getKey().pos().toShortString());
+                RequestTrace.forget(token);
+            }
+            if (!tokens.isEmpty())
+            {
+                OurRequestsData.markDirty();
+            }
+            entries.remove();
         }
     }
 

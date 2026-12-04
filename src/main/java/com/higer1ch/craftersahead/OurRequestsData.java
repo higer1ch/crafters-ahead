@@ -34,6 +34,7 @@ public class OurRequestsData extends SavedData
     {
         server = null;
         OurRequests.clearTracking();
+        BenchTracker.onServerStopped();
     }
 
     public static boolean hasServer()
