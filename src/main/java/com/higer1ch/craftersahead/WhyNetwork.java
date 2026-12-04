@@ -1,5 +1,7 @@
 package com.higer1ch.craftersahead;
 
+
+import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;
 import com.minecolonies.api.colony.buildings.IBuilding;
@@ -313,7 +315,7 @@ public final class WhyNetwork
         {
             return Component.literal(pos.toShortString());
         }
-        final Component hut = Component.translatable(builder.getBuildingDisplayName());
+        final Component hut = hutName(builder);
         if (!builder.hasWorkOrder())
         {
             return hut;
@@ -321,6 +323,27 @@ public final class WhyNetwork
         final Component order = builder.getWorkOrder().getDisplayName();
         // У шахты MineColonies называет заказ путём к схеме (infrastructure/mineshafts/...) — его не показываем
         return order.getString().contains("/") ? hut : Component.translatable("craftersahead.gui.why.builder", hut, order);
+    }
+
+    /**
+     * Чем отличить одну хижину строителя от другой: своё имя хижины (если игрок его задал), иначе имя строителя,
+     * иначе — общее «Хижина строителя». Раньше всегда было общее название, и несколько хижин не различались (04.12).
+     */
+    private static Component hutName(final AbstractBuildingStructureBuilder builder)
+    {
+        final String custom = builder.getCustomName();
+        if (!custom.isBlank())
+        {
+            return Component.literal(custom);
+        }
+        for (final ICitizenData citizen : builder.getAllAssignedCitizen())
+        {
+            if (citizen != null && !citizen.getName().isBlank())
+            {
+                return Component.literal(citizen.getName());
+            }
+        }
+        return Component.translatable(builder.getBuildingDisplayName());
     }
 
     /** Не больше MAX_ROWS строк, остальное — одной строкой «…и ещё N». */

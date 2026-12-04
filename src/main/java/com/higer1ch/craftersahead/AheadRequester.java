@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /**
  * Общая логика «запросов на опережение»: и для команды /craftersahead request, и для автоматики по таймеру.
@@ -131,6 +132,15 @@ public final class AheadRequester
                 {
                     builders.add(builder);
                 }
+            }
+            // Наши заказы строителям, у которых стройки больше нет, — отменить (иначе их никто не проверяет)
+            try
+            {
+                OurRequests.cancelOrphans(colony, builders.stream().map(IBuilding::getPosition).collect(Collectors.toSet()));
+            }
+            catch (final Exception e)
+            {
+                CraftersAhead.LOGGER.error("Crafters Ahead: error while cancelling requests of builders without a build", e);
             }
             if (builders.isEmpty())
             {

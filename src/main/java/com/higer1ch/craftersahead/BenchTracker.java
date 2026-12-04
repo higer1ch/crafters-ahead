@@ -205,4 +205,16 @@ public final class BenchTracker
         CURRENT.clear();
         FINISHED.clear();
     }
+
+    /**
+     * Мир закрыт. Без этого замер переезжал в следующий мир: у копий одного шаблона та же колония и та же хижина,
+     * и незаконченная стройка продолжалась там (bench-v06-on-4: 5289 замеров за 2498 с, 01.12).
+     * Выключаем совсем — в новом мире замер включают заново командой bench on.
+     */
+    public static void onServerStopped()
+    {
+        enabled = false;
+        counter = 0;
+        reset();
+    }
 }
