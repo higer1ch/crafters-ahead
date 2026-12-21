@@ -162,7 +162,7 @@
   "craftersahead.gui.settings.mines": "Für Minen bestellen",
   "craftersahead.gui.settings.clipboard": "J braucht Klemmbrett",
   "craftersahead.gui.settings.interval": "Prüfen alle",
-  "craftersahead.gui.settings.max": "Bestellungen je Bauarbeiter",
+  "craftersahead.gui.settings.max": "Aufträge je Bauarbeiter",
   "craftersahead.gui.settings.cooldown": "Wiederholpause",
   "craftersahead.gui.settings.timeout": "Abbruch wenn hängt",
   "craftersahead.gui.settings.reserve": "Lagerreserve",
