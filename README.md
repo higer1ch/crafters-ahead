@@ -56,7 +56,7 @@ Other players see the same data, read-only. The server checks the permission its
 ## Installation
 
 1. Install NeoForge for Minecraft 1.21.1.
-2. Install **MineColonies** (required; tested with 1.1.1349 for 1.21.1) with its libraries. The window needs **BlockUI 1.0.211 or newer** on the client.
+2. Install **MineColonies** (required; tested with 1.1.1349 and 1.1.1451 for 1.21.1) with its libraries. The window needs **BlockUI 1.0.211 or newer** on the client.
 3. Put the Crafters Ahead jar into the `mods` folder, **on both the server and the client**. The server and the players should use the same version of the mod (0.4.0 and newer can't connect to 0.3.x or older).
 
 ## Commands
@@ -77,6 +77,10 @@ In single player the world owner can change settings even with cheats off.
 ## Config
 
 `config/craftersahead-server.toml`, created on first world load. Can also be edited in-game on the window's settings page, through the NeoForge mod config screen or with `/craftersahead config`. The window setting `windowNeedsClipboard` is changed on the settings page, in the file or the config screen, not by the command.
+
+## Languages
+
+English, Russian, Ukrainian, German, French, Spanish, Brazilian Portuguese, Polish, Simplified Chinese, Japanese and Korean. Building and job names follow MineColonies' own translations. The translations other than English and Russian were made with AI (see below) — if something reads wrong in your language, please open an issue or a pull request.
 
 ## Building from source
 

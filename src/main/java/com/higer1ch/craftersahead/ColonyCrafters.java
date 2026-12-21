@@ -11,7 +11,6 @@ import com.minecolonies.api.colony.requestsystem.requestable.deliveryman.Deliver
 import com.minecolonies.api.colony.requestsystem.token.IToken;
 import com.minecolonies.api.crafting.IRecipeStorage;
 import com.minecolonies.api.crafting.ItemStorage;
-import com.minecolonies.api.util.InventoryUtils;
 import com.minecolonies.api.util.ItemStackUtils;
 import com.minecolonies.core.colony.buildings.AbstractBuildingStructureBuilder;
 import com.minecolonies.core.colony.jobs.AbstractJobCrafter;
@@ -21,6 +20,7 @@ import com.minecolonies.api.colony.jobs.ModJobs;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.items.IItemHandler;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,6 +34,49 @@ import java.util.function.Predicate;
 final class ColonyCrafters
 {
     private ColonyCrafters() {}
+
+    /*
+     * Счёт предметов и свободных слотов делаем сами, через общее хранилище здания (getItemHandlerCap: блок
+     * хижины + все её стеллажи). Раньше брали InventoryUtils.getCountFromBuilding / countEmptySlotsInBuilding,
+     * но в MineColonies 1.1.14xx их убрали — так мод работает и со старыми, и с новыми версиями.
+     */
+
+    /** Сколько предметов, подходящих под условие, лежит в хранилище. null — 0. */
+    static int countIn(final IItemHandler handler, final Predicate<ItemStack> same)
+    {
+        if (handler == null)
+        {
+            return 0;
+        }
+        int count = 0;
+        for (int i = 0; i < handler.getSlots(); i++)
+        {
+            final ItemStack s = handler.getStackInSlot(i);
+            if (!s.isEmpty() && same.test(s))
+            {
+                count += s.getCount();
+            }
+        }
+        return count;
+    }
+
+    /** Сколько пустых слотов в хранилище. null — 0. */
+    static int emptySlots(final IItemHandler handler)
+    {
+        if (handler == null)
+        {
+            return 0;
+        }
+        int free = 0;
+        for (int i = 0; i < handler.getSlots(); i++)
+        {
+            if (handler.getStackInSlot(i).isEmpty())
+            {
+                free++;
+            }
+        }
+        return free;
+    }
 
     /** id здания MineColonies без «minecolonies:» (sawmill, lumberjack...) — как в настройках crafters. */
     static String buildingId(final IBuilding building)
@@ -114,9 +157,9 @@ final class ColonyCrafters
         // может посчитать предмет «уже есть в хижине», а мы — нет, и запрос закроется сразу же
         final Stack probe = new Stack(stack, 1, 1);
         final Predicate<ItemStack> same = s -> !ItemStackUtils.isEmpty(s) && probe.matches(s);
-        int count = InventoryUtils.getItemCountInItemHandler(worker.getInventory(), same);
+        int count = countIn(worker.getInventory(), same);
         // Считаем по всем контейнерам здания (getContainers: блок хижины + стеллажи) — как сама MineColonies
-        count += InventoryUtils.getCountFromBuilding(builder, same);
+        count += countIn(builder.getItemHandlerCap(), same);
         return count;
     }
 
@@ -174,7 +217,7 @@ final class ColonyCrafters
         {
             if (building instanceof IWareHouse)
             {
-                total += InventoryUtils.getCountFromBuilding(building, same);
+                total += countIn(building.getItemHandlerCap(), same);
             }
         }
         return total;
@@ -197,7 +240,7 @@ final class ColonyCrafters
                 inFlight += (r.stack().getCount() + perSlot - 1) / perSlot;
             }
         }
-        return InventoryUtils.countEmptySlotsInBuilding(builder) - Config.freeSlotReserve() - inFlight;
+        return emptySlots(builder.getItemHandlerCap()) - Config.freeSlotReserve() - inFlight;
     }
 
     /**
@@ -301,7 +344,7 @@ final class ColonyCrafters
         {
             if (building instanceof IWareHouse)
             {
-                total += InventoryUtils.getCountFromBuilding(building, same);
+                total += countIn(building.getItemHandlerCap(), same);
             }
         }
         return total;
