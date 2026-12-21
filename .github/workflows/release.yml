@@ -52,7 +52,7 @@ jobs:
           files: build/libs/craftersahead-${{ steps.meta.outputs.version }}.jar
           name: Crafters Ahead ${{ steps.meta.outputs.version }}
           version: ${{ steps.meta.outputs.version }}
-          version-type: beta
+          version-type: release
           changelog-file: changelog/${{ steps.meta.outputs.version }}.md
           loaders: forge
           game-versions: 1.20.1
